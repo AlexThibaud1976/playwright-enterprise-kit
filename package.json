@@ -42,7 +42,7 @@
   "license": "MIT",
   "devDependencies": {
     "@estruyf/github-actions-reporter": "^1.14.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "@xray-app/playwright-junit-reporter": "^0.16.0",
     "browserstack-local": "^1.5.17",
