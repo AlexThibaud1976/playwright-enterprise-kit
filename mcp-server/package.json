@@ -27,12 +27,12 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
-    "typescript": "^7.0.2"
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20"
