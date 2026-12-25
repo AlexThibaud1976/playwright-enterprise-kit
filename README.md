@@ -219,15 +219,15 @@ A repository created from a template never receives the template's later changes
     name: Tests (manual dispatch)
     needs: scope
     if: ${{ github.event_name == 'workflow_dispatch' }}
-    uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<release tag>
+    uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@v1.3.0
     with:
-      kitRef: <same release tag>
+      kitRef: v1.3.0
       jiraProjectKey: MYPROJECT
       # ...the other inputs, unchanged
     secrets: inherit
 ```
 
-Use a release tag published after v1.2.0, and the same one on both lines: `uses: …@tag` selects the pipeline steps, `kitRef` the scripts those steps run. Updating is then a matter of changing the tag.
+v1.3.0 is the first release that contains the reusable workflow; use it or any later release tag, and the same one on both lines: `uses: …@tag` selects the pipeline steps, `kitRef` the scripts those steps run. Updating is then a matter of changing the tag.
 
 What this updates is the **pipeline**: grid selection, test run, Xray, Confluence and the other publishers. The code your tests import at run time (`test-fixtures.js`, the Playwright configs, `integrations/`) stays the copy in your repository. If your repository belongs to another organisation than the kit and `secrets: inherit` is refused, pass the secrets you use by name.
 

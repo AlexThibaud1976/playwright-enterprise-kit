@@ -424,15 +424,15 @@ Le run manuel est réparti en deux fichiers :
     name: Tests (manual dispatch)
     needs: scope
     if: ${{ github.event_name == 'workflow_dispatch' }}
-    uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<tag de release>
+    uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@v1.3.0
     with:
-      kitRef: <même tag de release>
+      kitRef: v1.3.0
       jiraProjectKey: MYPROJECT
       # ...les autres paramètres, inchangés
     secrets: inherit
 ```
 
-- `uses: …@tag` choisit les étapes du pipeline ; `kitRef` récupère les scripts correspondants (`scripts/`, `integrations/`) dans `.pek-kit/` et les exécute contre votre dépôt. Gardez le même tag aux deux endroits. Utilisez une release publiée après la v1.2.0.
+- `uses: …@tag` choisit les étapes du pipeline ; `kitRef` récupère les scripts correspondants (`scripts/`, `integrations/`) dans `.pek-kit/` et les exécute contre votre dépôt. Gardez le même tag aux deux endroits : v1.3.0, première release à contenir le workflow réutilisable, ou toute release ultérieure.
 - Votre `pek.config.js`, vos plugins et vos résultats de tests sont toujours lus dans votre dépôt (`PEK_ROOT`) ; seul le code du pipeline vient du kit.
 - Ce qui n'est **pas** mis à jour ainsi : le code importé par vos tests à l'exécution (`test-fixtures.js`, configurations Playwright, `integrations/` pour les fixtures de grille). Il reste votre copie.
 - `secrets: inherit` transmet tous les secrets de votre dépôt. Entre organisations différentes, GitHub peut le refuser : transmettez alors nommément les secrets que vous utilisez (ils sont tous déclarés, tous optionnels, dans `pek-run.yml`).

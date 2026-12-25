@@ -13,9 +13,9 @@ name: PEK run (reusable)
 #
 #   jobs:
 #     tests:
-#       uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<release tag>
+#       uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@v1.3.0   # or any later release tag
 #       with:
-#         kitRef: <same release tag>     # pipeline scripts of that same version
+#         kitRef: v1.3.0                # same tag: pipeline scripts of that version
 #         testTag: "@smoke"
 #       secrets: inherit
 #
