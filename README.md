@@ -162,7 +162,7 @@ import { captureEvidence } from '../../utils/helpers';
 test.describe('Login', () => {
   test('User can login with valid credentials', async ({ page }, testInfo) => {
     // Link to Jira (optional)
-    testInfo.annotations.push({ type: 'test_key', value: 'MYPROJECT-1' });
+    testInfo.annotations.push({ type: 'test_key', description: 'MYPROJECT-1' });
 
     const loginPage = new LoginPage(page);
     await loginPage.login('user@example.com', 'password');
@@ -253,7 +253,7 @@ In a test, add the `test_key` annotation:
 
 ```typescript
 test('User can login', async ({ page }, testInfo) => {
-  testInfo.annotations.push({ type: 'test_key', value: 'MYPROJECT-42' });
+  testInfo.annotations.push({ type: 'test_key', description: 'MYPROJECT-42' });
   // ...
 });
 ```
