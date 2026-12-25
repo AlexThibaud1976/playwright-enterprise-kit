@@ -717,7 +717,7 @@ flowchart LR
 
 ## 12. Modèle de sécurité
 
-- **Les credentials ne transitent jamais par le modèle.** Ils vivent dans la configuration du client MCP (ou l'environnement shell), sont lus par le *processus serveur*, et injectés dans les processus enfants / appels API. Les entrées et sorties des tools ne les contiennent jamais.
+- **Les credentials ne transitent jamais par le modèle.** Ils vivent dans le `.env` du kit, la configuration du client MCP ou l'environnement shell, sont lus par le *processus serveur*, et injectés dans les processus enfants / appels API. Les entrées et sorties des tools ne les contiennent jamais. Le serveur charge `.env.local` puis `.env` depuis la racine du kit au démarrage ; une variable définie dans la configuration du client l'emporte toujours, et `PEK_ENV_FILE=none` désactive ce chargement.
 - **Un `.mcp.json` contenant de vrais secrets ne doit jamais être commité.** Préférez des variables exportées dans le shell pour tout ce qui est partagé ; si vous gardez des secrets dans le fichier, ajoutez-le au `.gitignore`.
 - **Les opérations d'écriture sont explicites et étiquetées.** Seuls trois tools mutent des systèmes distants (`pek_upload_to_xray`, `pek_update_confluence_report`, `pek_publish_results`) ; tous sont annotés non-lecture-seule et non-idempotents, si bien qu'un client MCP bien élevé demande confirmation avant de les appeler.
 - **Tokens à périmètre restreint.** Utilisez un token Atlassian limité à l'espace Confluence cible, et une paire de clés Xray limitée au projet cible quand votre instance le permet.

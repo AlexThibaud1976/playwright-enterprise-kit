@@ -15,6 +15,7 @@
     "test:demo": "npx playwright test --config=playwright.config.demo.ts",
     "test:unit": "node --test \"integrations/__tests__/*.test.js\"",
     "demo:serve": "node scripts/demo-server.js",
+    "mcp:setup": "npm --prefix mcp-server ci && npm --prefix mcp-server run build",
     "pek:init": "node scripts/pek-init.js",
     "pek:doctor": "node scripts/pek-doctor.js",
     "pek:publish": "node scripts/pek-publish.js"

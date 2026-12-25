@@ -1,0 +1,29 @@
+name: Devcontainer
+
+# Proves that the devcontainer (also used by GitHub Codespaces) builds and that
+# the kit runs in it. Only when the container definition changes, or on demand.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/devcontainer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build the devcontainer and run the demo tests in it
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and run
+        uses: devcontainers/ci@v0.3
+        with:
+          push: never
+          runCmd: npm run test:demo && npm run pek:doctor

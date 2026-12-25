@@ -21,11 +21,13 @@ Design principle: wherever a kit script is already Node, the tool **wraps** it (
 
 ## Install & build
 
+From the kit root:
+
 ```bash
-cd mcp-server
-npm install
-npm run build
+npm run mcp:setup      # = cd mcp-server && npm ci && npm run build
 ```
+
+For **Claude Code** that is all: the kit ships a `.mcp.json` at its root that declares this server, and the server reads the kit's `.env` (`.env.local` first; a variable set in the client configuration always wins; `PEK_ENV_FILE=none` disables it). The `env` block shown below is therefore optional — use it for clients that do not start in the kit folder, or to keep credentials out of `.env`.
 
 ## Configure your MCP client
 
@@ -58,7 +60,7 @@ npm run build
 
 Same block, but use an **absolute path** in `args` and add `"PEK_ROOT": "/absolute/path/to/playwright-enterprise-kit"` to `env` (the server otherwise assumes it lives in `<kit>/mcp-server/`).
 
-> Secrets stay in the MCP client config or your shell environment — they are read by the server process and are never exposed to the model.
+> Secrets stay in the kit's `.env`, the MCP client config or your shell environment — they are read by the server process and are never exposed to the model.
 
 ## Environment variables
 

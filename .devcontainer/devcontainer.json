@@ -1,0 +1,24 @@
+{
+  "name": "Playwright Enterprise Kit",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "postCreateCommand": "npm ci && npx playwright install --with-deps chromium",
+  "forwardPorts": [
+    4173,
+    9323
+  ],
+  "portsAttributes": {
+    "4173": {
+      "label": "Demo app"
+    },
+    "9323": {
+      "label": "Playwright HTML report"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-playwright.playwright"
+      ]
+    }
+  }
+}
