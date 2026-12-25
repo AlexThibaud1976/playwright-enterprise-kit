@@ -4,6 +4,10 @@ on:
   pull_request:
     branches:
       - main
+  # Also on main, so the README badge reflects the state of the default branch
+  push:
+    branches:
+      - main
 
 jobs:
   lint-and-typecheck:
