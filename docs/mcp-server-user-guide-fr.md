@@ -728,12 +728,15 @@ flowchart LR
 
 ## 13. Limites connues & roadmap
 
-| Limite (v0.3.0) | Impact | Candidat pour |
+| Limite (v0.3.0) | Impact | Évolution prévue |
 |---|---|---|
-| `pek_run_tests` est synchrone | Les très longues campagnes bloquent l'appel jusqu'à `timeoutSeconds` | v0.2 — motif asynchrone : `pek_start_run` → `run_id` + `pek_get_run_status` |
-| Résumé parsé depuis la sortie du reporter list | Les compteurs dépendent du résumé textuel ; des configs de reporters exotiques peuvent donner des zéros (l'exit code reste fiable) | v0.2 — canal parallèle reporter JSON optionnel |
+| `pek_run_tests` est synchrone | Les très longues campagnes bloquent l'appel jusqu'à `timeoutSeconds` | Version ultérieure — motif asynchrone : `pek_start_run` → `run_id` + `pek_get_run_status` |
+| Résumé parsé depuis la sortie du reporter list | Les compteurs dépendent du résumé textuel ; des configs de reporters exotiques peuvent donner des zéros (l'exit code reste fiable) | Version ultérieure — canal parallèle reporter JSON optionnel |
 | ~~`jira-post-execution.ps1` et `add-timestamps-to-xray-report.js` non exposés~~ | Fait en v0.2 : `pek_publish_results` avec le fournisseur `xray` exécute ces deux étapes (port Node, sans PowerShell) | — |
-| Transport stdio uniquement | Pas d'accès distant / multi-clients | v0.3 — mode streamable HTTP optionnel |
+| Transport stdio uniquement | Pas d'accès distant / multi-clients | Version ultérieure — mode streamable HTTP optionnel |
+| ~~Les credentials ne pouvaient venir que de la configuration du client MCP ou du shell~~ | Fait en v0.3 : le serveur charge `.env.local` / `.env` du kit au démarrage (la configuration du client reste prioritaire) | — |
+
+Les points ouverts n'ont pas de version cible : ils avaient d'abord été envisagés pour la v0.2 et la v0.3, livrées sans eux.
 
 ---
 

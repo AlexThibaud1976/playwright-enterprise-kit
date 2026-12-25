@@ -685,12 +685,15 @@ Recommended first calls, in order of increasing risk:
 
 ## 12. Known limits & roadmap
 
-| Limit (v0.3.0) | Impact | Candidate for |
+| Limit (v0.3.0) | Impact | Planned evolution |
 |---|---|---|
-| `pek_run_tests` is synchronous | Very long campaigns block the tool call until `timeoutSeconds` | v0.2 — async pattern: `pek_start_run` → `run_id` + `pek_get_run_status` |
-| Summary parsed from the list reporter's output | Counters depend on the reporter's textual summary; exotic reporter configs could yield zeros (exit code stays reliable) | v0.2 — optional JSON reporter side-channel |
+| `pek_run_tests` is synchronous | Very long campaigns block the tool call until `timeoutSeconds` | Later version — async pattern: `pek_start_run` → `run_id` + `pek_get_run_status` |
+| Summary parsed from the list reporter's output | Counters depend on the reporter's textual summary; exotic reporter configs could yield zeros (exit code stays reliable) | Later version — optional JSON reporter side-channel |
 | ~~`jira-post-execution.ps1` and `add-timestamps-to-xray-report.js` not exposed~~ | Done in v0.2: `pek_publish_results` with the `xray` provider runs both steps (Node port, no PowerShell) | — |
-| stdio transport only | No remote/multi-client access | v0.3 — optional streamable HTTP mode |
+| stdio transport only | No remote/multi-client access | Later version — optional streamable HTTP mode |
+| ~~Credentials could only come from the MCP client configuration or the shell~~ | Done in v0.3: the server loads the kit's `.env.local` / `.env` at startup (the client configuration still wins) | — |
+
+The open items have no target version: they were first pencilled in for v0.2 and v0.3, which shipped without them.
 
 ---
 
