@@ -112,6 +112,10 @@ on:
           # - checkout
           # - catalog
           # ────────────────────────────────────────────────────────────────────
+      testTag:
+        description: "Tag ou filtre de titre (optionnel) — ex. @smoke"
+        required: false
+        default: ""
       confluenceReport:
         description: "Publier le rapport sur Confluence"
         required: false
@@ -343,40 +347,60 @@ jobs:
       # ──────────────────────────────────────────────────────────────────────
       # Determine test pattern from scope
       # ──────────────────────────────────────────────────────────────────────
+      #
+      # Deux façons de cibler des tests, cumulables :
+      #   - testScope : un dossier ou un fichier (liste ci-dessous)
+      #   - testTag   : un tag Playwright (@smoke, @checkout...) ou un filtre de
+      #                 titre, passé à --grep. Aucun changement du workflow n'est
+      #                 nécessaire : il suffit de taguer les tests,
+      #                   test('...', { tag: '@checkout' }, async ({ page }) => { ... })
       - name: Determine test pattern
         id: test-pattern
         shell: bash
         env:
           SCOPE: ${{ github.event.inputs.testScope }}
+          TAG: ${{ github.event.inputs.testTag }}
         run: |
           case "$SCOPE" in
             "all")
-              echo "pattern=tests/" >> $GITHUB_OUTPUT
-              echo "description=All Tests" >> $GITHUB_OUTPUT
+              PATTERN="tests/"
+              DESCRIPTION="All Tests"
               ;;
             "sanity")
-              echo "pattern=tests/example/01-sanity.spec.ts" >> $GITHUB_OUTPUT
-              echo "description=Sanity Tests" >> $GITHUB_OUTPUT
+              PATTERN="tests/example/01-sanity.spec.ts"
+              DESCRIPTION="Sanity Tests"
               ;;
             "example")
-              echo "pattern=tests/example/" >> $GITHUB_OUTPUT
-              echo "description=Example Tests" >> $GITHUB_OUTPUT
+              PATTERN="tests/example/"
+              DESCRIPTION="Example Tests"
               ;;
             # ── Ajouter ici vos scopes personnalisés ──────────────────────
             # "login")
-            #   echo "pattern=tests/auth/login.spec.ts" >> $GITHUB_OUTPUT
-            #   echo "description=Login Tests" >> $GITHUB_OUTPUT
+            #   PATTERN="tests/auth/login.spec.ts"
+            #   DESCRIPTION="Login Tests"
             #   ;;
             # "checkout")
-            #   echo "pattern=tests/checkout/" >> $GITHUB_OUTPUT
-            #   echo "description=Checkout Tests" >> $GITHUB_OUTPUT
+            #   PATTERN="tests/checkout/"
+            #   DESCRIPTION="Checkout Tests"
             #   ;;
             # ─────────────────────────────────────────────────────────────
             *)
-              echo "pattern=tests/" >> $GITHUB_OUTPUT
-              echo "description=All Tests" >> $GITHUB_OUTPUT
+              PATTERN="tests/"
+              DESCRIPTION="All Tests"
               ;;
           esac
+
+          # Free-text input: keep it on one line before writing it to the outputs
+          TAG="$(printf '%s' "$TAG" | tr -d '\r\n')"
+          if [ -n "$TAG" ]; then
+            DESCRIPTION="$DESCRIPTION ($TAG)"
+          fi
+
+          {
+            echo "pattern=$PATTERN"
+            echo "description=$DESCRIPTION"
+            echo "grep=$TAG"
+          } >> "$GITHUB_OUTPUT"
 
       # ──────────────────────────────────────────────────────────────────────
       # Exécution des tests sur BrowserStack
@@ -384,9 +408,10 @@ jobs:
       - name: Run tests on BrowserStack
         id: run-tests
         if: ${{ steps.providers.outputs.grid == 'browserstack' }}
-        run: npx playwright test "$TEST_PATTERN" --config=playwright.config.browserstack.js
+        run: npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --config=playwright.config.browserstack.js
         env:
           TEST_PATTERN: ${{ steps.test-pattern.outputs.pattern }}
+          TEST_GREP: ${{ steps.test-pattern.outputs.grep }}
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
           BROWSERSTACK_BUILD_NAME: "GitHub Actions #${{ github.run_number }} - ${{ github.ref_name }} - ${{ env.DEVICE_NAME }} - ${{ steps.test-pattern.outputs.description }}"
@@ -398,9 +423,10 @@ jobs:
       - name: Run tests on LambdaTest
         id: run-tests-lt
         if: ${{ steps.providers.outputs.grid == 'lambdatest' }}
-        run: npx playwright test "$TEST_PATTERN" --config=playwright.config.grid.js
+        run: npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --config=playwright.config.grid.js
         env:
           TEST_PATTERN: ${{ steps.test-pattern.outputs.pattern }}
+          TEST_GREP: ${{ steps.test-pattern.outputs.grep }}
           LT_USERNAME: ${{ secrets.LT_USERNAME }}
           LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
           LT_BUILD_NAME: "GitHub Actions #${{ github.run_number }} - ${{ github.ref_name }} - ${{ env.DEVICE_NAME }} - ${{ steps.test-pattern.outputs.description }}"
@@ -416,13 +442,14 @@ jobs:
         shell: bash
         run: |
           if [ -n "$BASE_URL" ]; then
-            npx playwright test "$TEST_PATTERN" --project=chromium
+            npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --project=chromium
           else
             echo "::notice::BASE_URL repo variable not set - running against the bundled demo app (demo-site/)"
-            npx playwright test "$TEST_PATTERN" --config=playwright.config.demo.ts
+            npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --config=playwright.config.demo.ts
           fi
         env:
           TEST_PATTERN: ${{ steps.test-pattern.outputs.pattern }}
+          TEST_GREP: ${{ steps.test-pattern.outputs.grep }}
           BASE_URL: ${{ vars.BASE_URL }}
           CI: true
         continue-on-error: true

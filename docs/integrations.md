@@ -371,6 +371,7 @@ Inputs: the Playwright JSON report (`test-results.json`, produced by every kit c
 | `grid` | **new**: `auto` (BrowserStack > LambdaTest > local depending on the secrets), `browserstack`, `lambdatest`, `local` |
 | `os`, `osVersion`, `browser`, `browserVersion` | used by BrowserStack (as before) and translated for LambdaTest |
 | `testScope`, `confluenceReport` | unchanged; Confluence is skipped with a warning if its secrets are missing |
+| `testTag` | **new**, optional: a Playwright tag (`@smoke`) or title filter passed to `--grep`. Tag your tests and type the tag here — no workflow edit needed. Can be combined with `testScope` |
 
 Without any secret, a manual run executes locally — against the demo app when the `BASE_URL` variable is not set — and publishes the GitHub summary: the template is green out of the box.
 
