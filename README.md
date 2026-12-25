@@ -1,99 +1,74 @@
-# Playwright Enterprise Kit
+<h1 align="center">Playwright Enterprise Kit</h1>
 
-Enterprise-ready Playwright framework, ready to use and distributable across all teams.
+<p align="center">
+  <strong>A Playwright test framework your whole organisation can start from.</strong><br>
+  Runs on its own in two minutes. Plugs into Jira/Xray, BrowserStack, Confluence, Slack and more as soon as it finds their credentials.
+</p>
 
-**Works standalone, connects to anything.** With no account at all the kit runs on local browsers and produces HTML, JUnit and JSON reports. Every integration switches on by itself as soon as its credentials are present — and you can plug in any other tool without touching the existing code.
+<p align="center">
+  <a href="https://github.com/AlexThibaud1976/playwright-enterprise-kit/actions/workflows/ci-check.yml"><img alt="CI" src="https://github.com/AlexThibaud1976/playwright-enterprise-kit/actions/workflows/ci-check.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/AlexThibaud1976/playwright-enterprise-kit"></a>
+  <img alt="Playwright version" src="https://img.shields.io/github/package-json/dependency-version/AlexThibaud1976/playwright-enterprise-kit/dev/%40playwright%2Ftest?label=playwright">
+  <img alt="Node.js 22 or later" src="https://img.shields.io/badge/node-%E2%89%A5%2022-339933">
+  <a href="https://github.com/AlexThibaud1976/playwright-enterprise-kit/generate"><img alt="Use this template" src="https://img.shields.io/badge/use%20this-template-2ea44f"></a>
+</p>
 
-**Included out-of-the-box:**
-- Jira/Xray (results upload, automatic Test Execution creation)
-- BrowserStack (desktop + mobile, dynamic OS/browser selection)
-- Confluence (automatic historical reporting)
-- GitHub Actions (parameterized workflow with visual summary)
-- TypeScript + POM (Page Object Model)
-- Automatic evidence (screenshots attached to Xray reports)
-- MCP server (drive the whole pipeline in natural language from Claude Code / Claude Desktop)
+<p align="center">
+  <img src="docs/images/test-run.png" width="860" alt="Terminal: npm run test:demo runs the 12 example tests against the bundled demo app, all passing">
+</p>
 
-**Optional integrations** ([operating guide](docs/integrations.md) · [mode opératoire FR](docs/integrations-fr.md)):
+## Why this kit
 
-| Kind | Providers |
+- **Works with nothing.** No account, no application: a bundled demo app and example tests give you a green run, an HTML report and a machine-readable result right after `npm install`.
+- **Connects to anything.** Each integration switches on by itself when its credentials are present. Adding your own tool is one small plugin file — the existing code is not touched.
+- **Ready for a team.** TypeScript, Page Object Model, evidence screenshots, a parameterised GitHub Actions workflow, and an MCP server to drive the whole pipeline in natural language.
+
+## Try it in two minutes
+
+Requires **Node.js 22+**. No account and no application needed.
+
+```bash
+git clone https://github.com/AlexThibaud1976/playwright-enterprise-kit.git
+cd playwright-enterprise-kit
+npm install
+npx playwright install chromium
+
+npm run test:demo      # starts the demo app and runs the example tests
+npm run test:report    # opens the HTML report
+npm run pek:doctor     # shows which integrations are on (none yet - that's fine)
+```
+
+| The demo app under test | The report you get |
 |---|---|
-| Execution grid | local (default), BrowserStack, LambdaTest, any Playwright server (Docker, Browserless, Moon…) |
-| Test management | Xray, Zephyr Scale, TestRail, Qase |
-| Notifications / dashboards | GitHub job summary, Confluence, Slack, Microsoft Teams, generic webhook (n8n, Zapier, Power Automate…) |
-| Your own tool | one small plugin file — see [Connecting any other system](docs/integrations.md#11-connecting-any-other-system-write-your-own-provider) |
+| <img src="docs/images/demo-dashboard.png" alt="Demo app dashboard: a release checklist with tasks, filters and a progress counter"> | <img src="docs/images/html-report.png" alt="Playwright HTML report listing the 12 passed example tests with their tags"> |
+
+`pek:doctor` tells you where you stand and what each integration still needs:
+
+<p align="center">
+  <img src="docs/images/pek-doctor.png" width="860" alt="Terminal: pek:doctor lists the execution grids, test management tools and publishers, with the variables each one needs">
+</p>
+
+## What is included
+
+| | |
+|---|---|
+| **Test framework** | TypeScript, Page Object Model (`pages/`), example tests with tags, evidence screenshots, HTML + JUnit + JSON reports |
+| **Execution grids** | local browsers (default), BrowserStack, LambdaTest, any Playwright server (Docker, Browserless, Moon…) |
+| **Test management** | Xray (Jira), Zephyr Scale, TestRail, Qase |
+| **Notifications and dashboards** | GitHub job summary, Confluence, Slack, Microsoft Teams, generic webhook (n8n, Zapier, Power Automate…) |
+| **CI/CD** | GitHub Actions: parameterised manual runs, push/PR runs, PR checks |
+| **AI** | MCP server exposing the pipeline as tools for Claude Code, Claude Desktop or any MCP client |
+| **Your own tool** | one plugin file — see [Connecting any other system](docs/integrations.md#11-connecting-any-other-system-write-your-own-provider) |
+
+Everything except the test framework is **optional**. Full operating guide: [docs/integrations.md](docs/integrations.md) · [mode opératoire FR](docs/integrations-fr.md).
 
 ---
 
-## Project structure
-
-```
-playwright-enterprise-kit/
-├── .github/
-│   └── workflows/
-│       ├── playwright.yml          # Parameterized CI/CD (local / BrowserStack / LambdaTest + integrations)
-│       └── ci-check.yml            # PR checks (typecheck, unit tests, standalone smoke, MCP build)
-│   └── dependabot.yml              # Weekly dependency / GitHub Actions updates
-├── demo-site/                      # Demo app (sign-in + dashboard) to try the kit without any application
-├── docs/
-│   ├── integrations.md             # Integrations operating guide (EN)
-│   ├── integrations-fr.md          # Mode opératoire des intégrations (FR)
-│   ├── mcp-server-user-guide.md    # MCP server user guide (EN)
-│   └── mcp-server-user-guide-fr.md # Guide utilisateur du serveur MCP (FR)
-├── integrations/                   # Pluggable providers (grids, test management, publishers)
-│   ├── index.js                    # Registry: selection, auto-detection, plugins
-│   ├── grids/                      # local, browserstack, lambdatest, remote
-│   ├── test-management/            # xray, zephyr-scale, testrail, qase
-│   ├── publishers/                 # github-summary, confluence, slack, teams, webhook
-│   ├── lib/                        # run-result.json builder, publication engine, HTTP helper
-│   └── _template/                  # Starting point for your own provider
-├── mcp-server/                     # MCP server: the kit as AI-drivable tools
-│   ├── src/                        # TypeScript sources (8 pek_* tools)
-│   └── README.md                   # Short setup guide
-├── pages/
-│   ├── base.page.ts               # Base class for your Page Objects
-│   ├── login.page.ts              # Example Page Object (demo app)
-│   └── dashboard.page.ts          # Example Page Object (demo app)
-├── scripts/
-│   ├── upload-xray.ps1             # Upload JUnit XML to Xray Cloud
-│   ├── jira-post-execution.ps1     # Enrich the Jira Test Execution
-│   ├── update-confluence-report.js # Update Confluence dashboard
-│   ├── resolve-browserstack-config.js  # Validate BrowserStack configuration
-│   ├── get-browserstack-build-link.js  # Retrieve BrowserStack build link
-│   ├── add-timestamps-to-xray-report.js # Post-process Xray XML report
-│   ├── remove-test-keys.js         # Remove orphan test_keys
-│   ├── pek-publish.js              # Publish the last run to every active integration
-│   ├── pek-doctor.js               # Show which integrations are configured / active
-│   └── demo-server.js              # Static server for demo-site/
-├── tests/
-│   └── example/
-│       ├── 01-sanity.spec.ts       # Sanity check, works against any application (@sanity)
-│       ├── 02-login.spec.ts        # Sign-in scenarios with a Page Object
-│       └── 03-dashboard.spec.ts    # User journey: steps, lists, filters
-├── utils/
-│   └── helpers.ts                  # Generic utilities
-├── browserstack.config.js          # Centralized BrowserStack configuration
-├── browserstack-fixtures.js        # Playwright fixtures for BrowserStack
-├── browserstack-reporter.js        # Custom BrowserStack reporter
-├── playwright.config.ts            # Main Playwright configuration
-├── playwright.config.browserstack.js  # BrowserStack Playwright configuration
-├── playwright.config.grid.js       # Generic cloud grid configuration (LambdaTest...)
-├── playwright.config.demo.ts       # Runs the example tests against demo-site/
-├── pek.config.js                   # Optional integration selection (no secrets)
-├── test-fixtures.js                # Auto fixture selector (active grid)
-├── test-fixtures.d.ts              # Types for test-fixtures.js
-├── tsconfig.json
-├── package.json
-├── .env.example                    # Environment variables template
-└── .env.browserstack.example       # BrowserStack configuration template
-```
-
----
-
-## Quick start
+## Start your own project
 
 ### 1. Create your repo from this template
 
-On GitHub, click **"Use this template"** → **"Create a new repository"**.
+On GitHub, click **[Use this template](https://github.com/AlexThibaud1976/playwright-enterprise-kit/generate)** → **Create a new repository**.
 
 ### 2. Clone and install
 
@@ -115,31 +90,90 @@ cp .env.example .env
 
 `.env` is loaded automatically by every kit command, on Windows, macOS and Linux — no `source`, no `export`. A variable already set in your shell or in CI always wins over the file. This step is optional: without a `.env` the kit runs standalone.
 
-### 4. Run tests locally
-
-No application yet, no account? Try the kit on the bundled demo app:
-
-```bash
-npx playwright install chromium
-npm run test:demo           # starts demo-site/ and runs the example tests
-npm run pek:doctor          # which integrations are active (none yet - that's fine)
-```
-
-Against your application:
+### 4. Run the tests
 
 ```bash
 npm test                    # All tests (headless)
 npm run test:headed         # With visible browser
 npm run test:ui             # Playwright interactive mode
 npm run test:example        # Example tests only
+npm run test:demo           # Example tests against the bundled demo app
 npm run test:unit           # Unit tests of the integration layer
 ```
 
-### 5. View the report
+### 5. View the report and publish
 
 ```bash
 npm run test:report
 npm run pek:publish         # builds run-result.json and feeds every active integration
+```
+
+---
+
+## Adding your own tests
+
+### 1. Create a Page Object
+
+```typescript
+// pages/login.page.ts
+import { BasePage } from './base.page';
+
+export class LoginPage extends BasePage {
+  // User-facing locators survive markup changes better than CSS selectors
+  readonly emailInput = this.page.getByLabel('Email');
+  readonly passwordInput = this.page.getByLabel('Password');
+  readonly submitButton = this.page.getByRole('button', { name: 'Sign in' });
+
+  async login(email: string, password: string) {
+    await this.navigate('/login');
+    await this.emailInput.fill(email);
+    await this.passwordInput.fill(password);
+    await this.submitButton.click();
+  }
+}
+```
+
+Working examples to copy: [`pages/login.page.ts`](pages/login.page.ts) and [`pages/dashboard.page.ts`](pages/dashboard.page.ts), used by the tests in [`tests/example/`](tests/example/).
+
+### 2. Write the tests
+
+```typescript
+// tests/auth/login.spec.ts
+// Import from test-fixtures (not @playwright/test) so the test runs
+// locally or on BrowserStack depending on the credentials present.
+import { test, expect } from '../../test-fixtures';
+import { LoginPage } from '../../pages/login.page';
+import { captureEvidence } from '../../utils/helpers';
+
+test.describe('Login', () => {
+  test('User can login with valid credentials', async ({ page }, testInfo) => {
+    // Link to Jira (optional)
+    testInfo.annotations.push({ type: 'test_key', value: 'MYPROJECT-1' });
+
+    const loginPage = new LoginPage(page);
+    await loginPage.login('user@example.com', 'password');
+
+    await captureEvidence(page, testInfo, 'after-login');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  });
+});
+```
+
+No `waitForLoadState('networkidle')` and no fixed delays: Playwright actions and `expect(locator)` assertions wait on their own.
+
+### 3. Add the scope to the workflow
+
+In `.github/workflows/playwright.yml`, add the scope in both sections:
+
+```yaml
+# In workflow_dispatch.inputs.testScope.options:
+          - login
+
+# In the "Determine test pattern" step:
+            "login")
+              echo "pattern=tests/auth/login.spec.ts" >> $GITHUB_OUTPUT
+              echo "description=Login Tests" >> $GITHUB_OUTPUT
+              ;;
 ```
 
 ---
@@ -279,74 +313,6 @@ JIRA_CUSTOM_FIELD_TEST_SCOPE
 
 ---
 
-## Adding your own tests
-
-### 1. Create a Page Object
-
-```typescript
-// pages/login.page.ts
-import { BasePage } from './base.page';
-
-export class LoginPage extends BasePage {
-  // User-facing locators survive markup changes better than CSS selectors
-  readonly emailInput = this.page.getByLabel('Email');
-  readonly passwordInput = this.page.getByLabel('Password');
-  readonly submitButton = this.page.getByRole('button', { name: 'Sign in' });
-
-  async login(email: string, password: string) {
-    await this.navigate('/login');
-    await this.emailInput.fill(email);
-    await this.passwordInput.fill(password);
-    await this.submitButton.click();
-  }
-}
-```
-
-Working examples to copy: [`pages/login.page.ts`](pages/login.page.ts) and [`pages/dashboard.page.ts`](pages/dashboard.page.ts), used by the tests in [`tests/example/`](tests/example/).
-
-### 2. Write the tests
-
-```typescript
-// tests/auth/login.spec.ts
-// Import from test-fixtures (not @playwright/test) so the test runs
-// locally or on BrowserStack depending on the credentials present.
-import { test, expect } from '../../test-fixtures';
-import { LoginPage } from '../../pages/login.page';
-import { captureEvidence } from '../../utils/helpers';
-
-test.describe('Login', () => {
-  test('User can login with valid credentials', async ({ page }, testInfo) => {
-    // Link to Jira (optional)
-    testInfo.annotations.push({ type: 'test_key', value: 'MYPROJECT-1' });
-
-    const loginPage = new LoginPage(page);
-    await loginPage.login('user@example.com', 'password');
-
-    await captureEvidence(page, testInfo, 'after-login');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  });
-});
-```
-
-No `waitForLoadState('networkidle')` and no fixed delays: Playwright actions and `expect(locator)` assertions wait on their own.
-
-### 3. Add the scope to the workflow
-
-In `.github/workflows/playwright.yml`, add the scope in both sections:
-
-```yaml
-# In workflow_dispatch.inputs.testScope.options:
-          - login
-
-# In the "Determine test pattern" step:
-            "login")
-              echo "pattern=tests/auth/login.spec.ts" >> $GITHUB_OUTPUT
-              echo "description=Login Tests" >> $GITHUB_OUTPUT
-              ;;
-```
-
----
-
 ## Reporting
 
 ### Playwright report (HTML)
@@ -426,6 +392,7 @@ Design principles: the existing kit scripts remain the **single source of truth*
 5. **`.env.example`**: adapt `BASE_URL`, `JIRA_PROJECT_KEY`
 6. **Tests**: replace `tests/example/` with your actual tests
 7. **`pek.config.js`** *(optional)*: pin the integrations you want instead of `auto`
+8. **`.github/CODEOWNERS`** *(optional)*: name the team that reviews pull requests
 
 ### Recommendations
 
@@ -436,8 +403,77 @@ Design principles: the existing kit scripts remain the **single source of truth*
 - Never commit `.env` or `.env.browserstack` (already in `.gitignore`)
 - Link tests to your test-management tool: `test_key` (Xray), `C123` in the title or a `testrail_case` annotation (TestRail), `qase_id` (Qase), `PROJ-T12` in the title (Zephyr Scale)
 
+<details>
+<summary><strong>Project structure</strong></summary>
+
+```
+playwright-enterprise-kit/
+├── .github/
+│   ├── workflows/
+│   │   ├── playwright.yml          # Parameterized CI/CD (local / BrowserStack / LambdaTest + integrations)
+│   │   └── ci-check.yml            # PR checks (typecheck, unit tests, standalone smoke, MCP build)
+│   └── dependabot.yml              # Weekly dependency / GitHub Actions updates
+├── demo-site/                      # Demo app (sign-in + dashboard) to try the kit without any application
+├── docs/
+│   ├── integrations.md             # Integrations operating guide (EN)
+│   ├── integrations-fr.md          # Mode opératoire des intégrations (FR)
+│   ├── mcp-server-user-guide.md    # MCP server user guide (EN)
+│   ├── mcp-server-user-guide-fr.md # Guide utilisateur du serveur MCP (FR)
+│   └── images/                     # README screenshots (+ generate.js to refresh them)
+├── integrations/                   # Pluggable providers (grids, test management, publishers)
+│   ├── index.js                    # Registry: selection, auto-detection, plugins
+│   ├── grids/                      # local, browserstack, lambdatest, remote
+│   ├── test-management/            # xray, zephyr-scale, testrail, qase
+│   ├── publishers/                 # github-summary, confluence, slack, teams, webhook
+│   ├── lib/                        # run-result.json builder, publication engine, .env loader, HTTP helper
+│   └── _template/                  # Starting point for your own provider
+├── mcp-server/                     # MCP server: the kit as AI-drivable tools
+│   ├── src/                        # TypeScript sources (8 pek_* tools)
+│   └── README.md                   # Short setup guide
+├── pages/
+│   ├── base.page.ts               # Base class for your Page Objects
+│   ├── login.page.ts              # Example Page Object (demo app)
+│   └── dashboard.page.ts          # Example Page Object (demo app)
+├── scripts/
+│   ├── upload-xray.ps1             # Upload JUnit XML to Xray Cloud
+│   ├── jira-post-execution.ps1     # Enrich the Jira Test Execution
+│   ├── update-confluence-report.js # Update Confluence dashboard
+│   ├── resolve-browserstack-config.js  # Validate BrowserStack configuration
+│   ├── get-browserstack-build-link.js  # Retrieve BrowserStack build link
+│   ├── add-timestamps-to-xray-report.js # Post-process Xray XML report
+│   ├── remove-test-keys.js         # Remove orphan test_keys
+│   ├── pek-publish.js              # Publish the last run to every active integration
+│   ├── pek-doctor.js               # Show which integrations are configured / active
+│   └── demo-server.js              # Static server for demo-site/
+├── tests/
+│   └── example/
+│       ├── 01-sanity.spec.ts       # Sanity check, works against any application (@sanity)
+│       ├── 02-login.spec.ts        # Sign-in scenarios with a Page Object
+│       └── 03-dashboard.spec.ts    # User journey: steps, lists, filters
+├── utils/
+│   └── helpers.ts                  # Generic utilities
+├── browserstack.config.js          # Centralized BrowserStack configuration
+├── browserstack-fixtures.js        # Playwright fixtures for BrowserStack
+├── browserstack-reporter.js        # Custom BrowserStack reporter
+├── playwright.config.ts            # Main Playwright configuration
+├── playwright.config.browserstack.js  # BrowserStack Playwright configuration
+├── playwright.config.grid.js       # Generic cloud grid configuration (LambdaTest...)
+├── playwright.config.demo.ts       # Runs the example tests against demo-site/
+├── pek.config.js                   # Optional integration selection (no secrets)
+├── test-fixtures.js                # Auto fixture selector (active grid)
+├── test-fixtures.d.ts              # Types for test-fixtures.js
+├── tsconfig.json
+├── package.json
+├── .env.example                    # Environment variables template
+└── .env.browserstack.example       # BrowserStack configuration template
+```
+
+</details>
+
 ---
 
-## Support
+## Support and license
 
 For any question or contribution, open an issue on the repository.
+
+Released under the [MIT License](LICENSE).
