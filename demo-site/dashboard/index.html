@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - PEK Demo App</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="/">PEK <span>Demo App</span></a>
+    <nav aria-label="Account">
+      <span>Signed in as <strong id="user"></strong></span>
+      <button type="button" class="ghost" id="sign-out">Sign out</button>
+    </nav>
+  </header>
+  <main>
+    <div class="card">
+      <h1>Dashboard</h1>
+      <p class="lead">Release checklist for version 2.4</p>
+
+      <form id="add-form" class="row" novalidate>
+        <label for="new-task" class="visually-hidden">New task</label>
+        <input type="text" id="new-task" name="task" placeholder="Add a task, e.g. Update the changelog" autocomplete="off">
+        <button type="submit">Add task</button>
+      </form>
+      <p id="add-error" role="alert" hidden>A task needs a title.</p>
+
+      <div class="toolbar">
+        <div role="group" aria-label="Filter tasks" class="row">
+          <button type="button" class="ghost" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="ghost" data-filter="open" aria-pressed="false">Open</button>
+          <button type="button" class="ghost" data-filter="done" aria-pressed="false">Done</button>
+        </div>
+        <p class="progress" role="status" id="progress"></p>
+      </div>
+
+      <ul class="tasks" id="tasks" aria-label="Tasks"></ul>
+      <p class="empty" id="empty" hidden>Nothing to show.</p>
+    </div>
+  </main>
+  <script src="/assets/app.js"></script>
+  <script>
+    var user = pekDemo.currentUser();
+    if (!user) location.replace('/login/');
+    document.getElementById('user').textContent = user || '';
+
+    // In-memory on purpose: every page load starts from the same four tasks,
+    // which keeps the example tests independent from each other.
+    var tasks = [
+      { title: 'Run the regression suite', done: true },
+      { title: 'Review the release notes', done: true },
+      { title: 'Deploy to staging', done: false },
+      { title: 'Notify the support team', done: false },
+    ];
+    var filter = 'all';
+
+    function render() {
+      var list = document.getElementById('tasks');
+      list.textContent = '';
+      var visible = tasks.filter(function (t) {
+        return filter === 'all' || (filter === 'done') === t.done;
+      });
+      visible.forEach(function (task) {
+        var id = 'task-' + tasks.indexOf(task);
+        var li = document.createElement('li');
+        if (task.done) li.className = 'done';
+        var label = document.createElement('label');
+        label.htmlFor = id;
+        var box = document.createElement('input');
+        box.type = 'checkbox';
+        box.id = id;
+        box.checked = task.done;
+        box.addEventListener('change', function () { task.done = box.checked; render(); });
+        label.appendChild(box);
+        label.appendChild(document.createTextNode(task.title));
+        li.appendChild(label);
+        if (task.done) {
+          var badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = 'Done';
+          li.appendChild(badge);
+        }
+        list.appendChild(li);
+      });
+      document.getElementById('empty').hidden = visible.length > 0;
+      var done = tasks.filter(function (t) { return t.done; }).length;
+      document.getElementById('progress').textContent = done + ' of ' + tasks.length + ' tasks done';
+      document.querySelectorAll('[data-filter]').forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
+      });
+    }
+
+    document.getElementById('add-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var input = document.getElementById('new-task');
+      var title = input.value.trim();
+      document.getElementById('add-error').hidden = Boolean(title);
+      if (!title) return;
+      tasks.push({ title: title, done: false });
+      input.value = '';
+      render();
+    });
+    document.querySelectorAll('[data-filter]').forEach(function (button) {
+      button.addEventListener('click', function () { filter = button.dataset.filter; render(); });
+    });
+    document.getElementById('sign-out').addEventListener('click', function () {
+      pekDemo.signOut();
+      location.assign('/login/');
+    });
+    render();
+  </script>
+</body>
+</html>

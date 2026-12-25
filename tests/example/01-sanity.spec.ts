@@ -1,11 +1,12 @@
 /**
  * Playwright Enterprise Kit - Sanity test
  *
- * This test verifies that the framework is correctly configured.
- * Replace BASE_URL and assertions with your target application.
+ * Verifies that the framework is correctly configured and that the target
+ * application answers. It makes no assumption about the application, so it
+ * passes against the bundled demo app as well as against your own BASE_URL -
+ * keep it as the first check of every environment.
  *
- * To link this test to a Jira/Xray test, uncomment and fill in:
- *   test.info().annotations.push({ type: 'test_key', value: 'PROJ-42' });
+ * Select it with its tag:  npx playwright test --grep @sanity
  */
 
 // Use the kit fixtures (not @playwright/test directly) so the same test runs
@@ -13,19 +14,13 @@
 import { test, expect } from '../../test-fixtures';
 import { captureEvidence } from '../../utils/helpers';
 
-test.describe('Sanity - Framework health check', () => {
+test.describe('Sanity - Framework health check', { tag: '@sanity' }, () => {
   test('Homepage loads successfully', async ({ page }, testInfo) => {
-    // ──────────────────────────────────────────────────────────────────────
-    // Replace the URL below with your target application.
-    // In production, use BASE_URL via the environment variable:
-    //   baseURL is configured in playwright.config.ts → process.env.BASE_URL
-    // ──────────────────────────────────────────────────────────────────────
-    await page.goto('/');
+    // '/' is resolved against baseURL (playwright.config.ts <- BASE_URL)
+    const response = await page.goto('/');
 
-    // Basic check: the page title must not be empty
-    const title = await page.title();
-    expect(title).toBeTruthy();
-    console.log(`Page title: ${title}`);
+    expect(response?.ok(), `GET / answered ${response?.status()}`).toBeTruthy();
+    await expect(page).toHaveTitle(/.+/); // any non-empty title
 
     // Capture evidence (optional, for Xray reports)
     await captureEvidence(page, testInfo, 'homepage-loaded');
@@ -37,7 +32,6 @@ test.describe('Sanity - Framework health check', () => {
     const duration = Date.now() - start;
 
     // The page must load in less than 30 seconds
-    expect(duration).toBeLessThan(30000);
-    console.log(`Page load time: ${duration}ms`);
+    expect(duration, `Page load time: ${duration}ms`).toBeLessThan(30000);
   });
 });

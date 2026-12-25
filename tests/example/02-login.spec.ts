@@ -1,52 +1,31 @@
 /**
- * Playwright Enterprise Kit - Login test example with POM
+ * Playwright Enterprise Kit - Example: sign-in scenarios with a Page Object
  *
- * Demonstrates the recommended Page Object Model (POM) pattern.
- * Adapt the selectors to your application.
+ * Runs against the bundled demo app:  npm run test:demo
+ * It is an example to copy, not a test of your application: once your own
+ * tests exist, delete tests/example/ and the demo Page Objects in pages/.
  *
- * Recommended structure for your tests:
- *   - One file = one feature
- *   - One test = one independent scenario
- *   - test.beforeEach for common preconditions
- *   - test.afterEach for cleanup
+ * What it shows:
+ *   - a Page Object (pages/login.page.ts) instead of selectors in the test
+ *   - user-facing locators (getByRole, getByLabel) and web-first assertions
+ *   - tags (@smoke) to select scenarios:  npx playwright test --grep @smoke
+ *   - evidence screenshots attached to the report (and to Xray when enabled)
+ *   - credentials read from the environment, never hard-coded real ones
  */
 
-// Use the kit fixtures (not @playwright/test directly) so the same test runs
-// locally or on BrowserStack depending on the credentials present.
+// Import from the kit fixtures (not @playwright/test) so the same test runs on
+// local browsers or on a cloud grid, depending on the active configuration.
 import { test, expect } from '../../test-fixtures';
-import type { Page } from '@playwright/test';
-import { generateUserData, captureEvidence } from '../../utils/helpers';
+import { LoginPage } from '../../pages/login.page';
+import { DashboardPage } from '../../pages/dashboard.page';
+import { captureEvidence, generateUserData } from '../../utils/helpers';
 
-// ──────────────────────────────────────────────────────────────────────────────
-// INLINE PAGE OBJECT EXAMPLE - Extract to pages/login.page.ts
-// ──────────────────────────────────────────────────────────────────────────────
+// The demo account. For your application, put real test accounts in .env
+// (TEST_USER_EMAIL / TEST_USER_PASSWORD) or in your CI secrets.
+const EMAIL = process.env.TEST_USER_EMAIL || 'demo@example.com';
+const PASSWORD = process.env.TEST_USER_PASSWORD || 'demo1234';
 
-class LoginPage {
-  constructor(private page: Page) {}
-
-  // Selectors — adapt to your application
-  get emailInput() { return this.page.locator('input[name="email"], input[type="email"], #email'); }
-  get passwordInput() { return this.page.locator('input[name="password"], input[type="password"], #password'); }
-  get submitButton() { return this.page.locator('button[type="submit"], input[type="submit"]'); }
-  get errorMessage() { return this.page.locator('[role="alert"], .error-message, .alert-danger'); }
-
-  async goto() {
-    await this.page.goto('/login');
-  }
-
-  async login(email: string, password: string) {
-    await this.emailInput.fill(email);
-    await this.passwordInput.fill(password);
-    await this.submitButton.click();
-    await this.page.waitForLoadState('networkidle');
-  }
-}
-
-// ──────────────────────────────────────────────────────────────────────────────
-// TESTS
-// ──────────────────────────────────────────────────────────────────────────────
-
-test.describe('Login', () => {
+test.describe('Sign in', () => {
   let loginPage: LoginPage;
 
   test.beforeEach(async ({ page }) => {
@@ -54,48 +33,41 @@ test.describe('Login', () => {
     await loginPage.goto();
   });
 
-  test('Login page renders correctly', async ({ page }, testInfo) => {
-    // Verify elements present on the page
-    // Uncomment the assertions that match your application
-    //
-    // await expect(loginPage.emailInput).toBeVisible();
-    // await expect(loginPage.passwordInput).toBeVisible();
-    // await expect(loginPage.submitButton).toBeVisible();
-
-    // Capture d'evidence
-    await captureEvidence(page, testInfo, 'login-page');
-
-    // Test placeholder: replace with real assertions
-    expect(page.url()).toContain('login');
+  test('shows the sign-in form', async () => {
+    await expect(loginPage.heading).toBeVisible();
+    await expect(loginPage.emailInput).toBeVisible();
+    await expect(loginPage.passwordInput).toBeVisible();
+    await expect(loginPage.submitButton).toBeEnabled();
+    await expect(loginPage.errorMessage).toBeHidden();
   });
 
-  test('Login with valid credentials', async ({ page }, testInfo) => {
-    // ────────────────────────────────────────────────────────────
-    // IMPORTANT: Never use real credentials here.
-    // Use environment variables instead:
-    //   process.env.TEST_USER_EMAIL
-    //   process.env.TEST_USER_PASSWORD
-    // ────────────────────────────────────────────────────────────
-    const email = process.env.TEST_USER_EMAIL || 'test@example.com';
-    const password = process.env.TEST_USER_PASSWORD || 'password123';
+  test('signs in with valid credentials', { tag: '@smoke' }, async ({ page }, testInfo) => {
+    // To link this scenario to your test management tool, see the
+    // "Linking a test" section of the README (test_key, qase_id, C123...).
+    await loginPage.login(EMAIL, PASSWORD);
 
-    await loginPage.login(email, password);
-    await captureEvidence(page, testInfo, 'after-login');
-
-    // Verify redirect after login
-    // await expect(page).toHaveURL('/dashboard');
-    // await expect(page.locator('h1')).toContainText('Welcome');
+    const dashboard = new DashboardPage(page);
+    await expect(dashboard.heading).toBeVisible();
+    await expect(dashboard.signedInUser).toContainText(EMAIL);
+    await captureEvidence(page, testInfo, 'signed-in');
   });
 
-  test('Login with invalid credentials shows error', async ({ page }) => {
-    const { email } = generateUserData();
+  test('rejects invalid credentials', async ({ page }, testInfo) => {
+    const { email } = generateUserData(); // unique, unknown account
     await loginPage.login(email, 'wrong-password');
 
-    // Verify the error message
-    // await expect(loginPage.errorMessage).toBeVisible();
-    // await expect(loginPage.errorMessage).toContainText('Invalid');
+    await expect(loginPage.errorMessage).toHaveText('Invalid email or password.');
+    await expect(loginPage.heading).toBeVisible(); // still on the sign-in page
+    await captureEvidence(page, testInfo, 'sign-in-rejected');
+  });
 
-    // Test placeholder
-    expect(page.url()).toBeTruthy();
+  test('requires both fields', async () => {
+    await loginPage.submitButton.click();
+    await expect(loginPage.errorMessage).toHaveText('Email and password are required.');
+  });
+
+  test('sends anonymous visitors back to the sign-in page', async ({ page }) => {
+    await new DashboardPage(page).goto();
+    await expect(loginPage.heading).toBeVisible();
   });
 });

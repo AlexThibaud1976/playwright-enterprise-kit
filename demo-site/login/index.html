@@ -1,13 +1,50 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>PEK Demo App - Login</title></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in - PEK Demo App</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
 <body>
-  <h1>Login</h1>
-  <form action="/login/" method="get" onsubmit="event.preventDefault(); document.getElementById('msg').hidden = false;">
-    <label>Email <input type="email" name="email" id="email"></label>
-    <label>Password <input type="password" name="password" id="password"></label>
-    <button type="submit">Sign in</button>
-  </form>
-  <p id="msg" role="alert" hidden>Invalid credentials (demo app)</p>
+  <header class="bar">
+    <a class="brand" href="/">PEK <span>Demo App</span></a>
+  </header>
+  <main class="narrow">
+    <div class="card">
+      <h1>Sign in</h1>
+      <p class="lead">Use the demo account below.</p>
+      <form id="login-form" class="stack" novalidate>
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" autocomplete="username">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password">
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="error" role="alert" hidden></p>
+      <p class="hint">Demo account: <code>demo@example.com</code> / <code>demo1234</code></p>
+    </div>
+  </main>
+  <script src="/assets/app.js"></script>
+  <script>
+    if (pekDemo.currentUser()) location.replace('/dashboard/');
+    document.getElementById('login-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var email = document.getElementById('email').value;
+      var password = document.getElementById('password').value;
+      var error = document.getElementById('error');
+      if (!email || !password) {
+        error.textContent = 'Email and password are required.';
+        error.hidden = false;
+        return;
+      }
+      if (pekDemo.signIn(email, password)) {
+        location.assign('/dashboard/');
+      } else {
+        error.textContent = 'Invalid email or password.';
+        error.hidden = false;
+      }
+    });
+  </script>
 </body>
 </html>
