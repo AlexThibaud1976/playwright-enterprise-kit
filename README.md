@@ -56,7 +56,7 @@ The same definition ([`.devcontainer/`](.devcontainer/devcontainer.json)) works 
 
 ## What is included
 
-| | |
+| Area | What you get |
 |---|---|
 | **Test framework** | TypeScript, Page Object Model (`pages/`), example tests with tags, evidence screenshots, HTML + JUnit + JSON reports |
 | **Execution grids** | local browsers (default), BrowserStack, LambdaTest, any Playwright server (Docker, Browserless, Moon…) |
