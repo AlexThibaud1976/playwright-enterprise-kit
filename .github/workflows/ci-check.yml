@@ -74,6 +74,8 @@ jobs:
   reusable-workflow:
     name: Reusable workflow (kit mode)
     uses: ./.github/workflows/pek-run.yml
+    permissions:
+      contents: read
     with:
       grid: local
       useDemoApp: true
