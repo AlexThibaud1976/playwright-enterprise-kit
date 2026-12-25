@@ -107,8 +107,10 @@ npx playwright install
 
 ```bash
 cp .env.example .env
-# Edit .env with your values (BASE_URL, JIRA_URL, tokens...)
+# Edit .env with your values (BASE_URL, then uncomment the integrations you use)
 ```
+
+`.env` is loaded automatically by every kit command, on Windows, macOS and Linux — no `source`, no `export`. A variable already set in your shell or in CI always wins over the file. This step is optional: without a `.env` the kit runs standalone.
 
 ### 4. Run tests locally
 
@@ -211,9 +213,10 @@ test('User can login', async ({ page }, testInfo) => {
 ```bash
 cp .env.browserstack.example .env.browserstack
 # Edit .env.browserstack with your credentials
-source .env.browserstack
 npm run test:browserstack
 ```
+
+`.env.browserstack` is read by the BrowserStack commands only, so credentials stored there never turn a plain `npm test` into a BrowserStack run. Put them in `.env` instead if you want BrowserStack to be selected automatically.
 
 ### Via GitHub Actions (workflow_dispatch)
 

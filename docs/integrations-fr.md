@@ -97,6 +97,15 @@ C'est le mode « autonome » complet : ni Jira, ni Confluence, ni BrowserStack, 
 
 > Sous Windows (PowerShell) : `$env:BASE_URL="https://recette.monappli.com"; npm test`
 
+### D'où viennent les variables
+
+Toutes les variables de ce guide peuvent être placées dans un fichier `.env` à la racine du kit (`cp .env.example .env`). Il est chargé automatiquement par chaque commande du kit, sur tous les OS :
+
+- Une variable déjà présente dans l'environnement (shell, secret de CI, configuration du client MCP) **l'emporte toujours** sur le fichier.
+- `.env.local` est lu avant `.env` (pratique pour des réglages personnels) ; `.env.browserstack` n'est lu que par les commandes BrowserStack.
+- Les valeurs fictives restées de `.env.example` (`your_xxx`, `https://yourcompany…`) sont ignorées, et `npm run pek:doctor` les signale.
+- `PEK_ENV_FILE=none` désactive le chargement ; `PEK_ENV_FILE=.env.recette` lit ce fichier à la place des fichiers par défaut.
+
 ---
 
 ## 3. Comment les fournisseurs sont sélectionnés

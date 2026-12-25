@@ -9,6 +9,7 @@
  * Never prints secret values: only the NAMES of missing variables.
  */
 const { createRegistry } = require('../integrations');
+const { getEnvReport } = require('../integrations/lib/load-env');
 
 try {
   const info = createRegistry().describe();
@@ -20,6 +21,12 @@ try {
   const sel = info.selection;
   console.log('Playwright Enterprise Kit - integrations');
   console.log(`Config file : ${info.configFile || '(none, defaults)'}`);
+  const envReport = getEnvReport();
+  const envFiles = envReport.files.map((f) => `${f.file} (${f.loaded.length} variable${f.loaded.length === 1 ? '' : 's'})`);
+  console.log(`Env files   : ${envReport.disabled ? 'disabled (PEK_ENV_FILE=none)' : envFiles.join(', ') || '(none found - copy .env.example to .env)'}`);
+  for (const f of envReport.files.filter((x) => x.ignoredPlaceholders.length)) {
+    console.log(`  !! ${f.file}: placeholder values ignored for ${f.ignoredPlaceholders.join(', ')} - replace them with real values`);
+  }
   console.log(`Grid        : ${sel.grid.value} (from ${sel.grid.source})`);
   console.log(`Test mgmt   : ${sel.testManagement.value} (from ${sel.testManagement.source})`);
   console.log(`Publishers  : ${sel.publishers.value} (from ${sel.publishers.source})`);

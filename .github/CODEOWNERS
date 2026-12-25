@@ -1,2 +1,9 @@
-# Tout fichier du dépôt nécessite une review de l'owner avant merge dans main
-* @alexthibaud1976
+# Code owners are requested for review automatically on every pull request.
+# This file ships empty on purpose: a repository created from the template must
+# not inherit reviewers who are not on its team.
+#
+# Uncomment and adapt (a team or one or more users):
+# *                       @your-org/qa-team
+# /.github/workflows/     @your-org/platform-team
+#
+# Docs: https://docs.github.com/articles/about-code-owners

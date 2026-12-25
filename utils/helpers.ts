@@ -87,7 +87,7 @@ export function generateUserData(prefix = 'test') {
 }
 
 /**
- * Retourne un timestamp unique (ms depuis epoch).
+ * Returns a unique timestamp (ms since epoch).
  */
 export function getTimestamp(): number {
   return Date.now();

@@ -42,6 +42,8 @@
 const https = require('https');
 const { URL } = require('url');
 
+require('../integrations/lib/load-env').loadEnvFiles();
+
 // ── CLI argument parsing ──────────────────────────────────────────────────
 
 function parseArgs() {

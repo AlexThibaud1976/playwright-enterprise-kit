@@ -7,6 +7,8 @@
 
 const https = require('https');
 
+require('../integrations/lib/load-env').loadEnvFiles({ extra: ['.env.browserstack'] });
+
 const {
   BROWSERSTACK_USERNAME,
   BROWSERSTACK_ACCESS_KEY,

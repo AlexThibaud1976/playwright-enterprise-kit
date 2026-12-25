@@ -27,6 +27,10 @@ const path = require('path');
 
 const ROOT_DIR = process.env.PEK_ROOT ? path.resolve(process.env.PEK_ROOT) : path.resolve(__dirname, '..');
 
+// Load .env.local / .env before any provider reads the environment.
+// Existing variables always win - see integrations/lib/load-env.js.
+require('./lib/load-env').loadEnvFiles({ rootDir: ROOT_DIR });
+
 const KINDS = ['grid', 'test-management', 'publisher'];
 
 const BUILTIN = [
