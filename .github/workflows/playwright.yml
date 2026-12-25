@@ -215,6 +215,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Reads its input and writes two outputs: no access to the repository needed
+    permissions: {}
     outputs:
       pattern: ${{ steps.scope.outputs.pattern }}
       description: ${{ steps.scope.outputs.description }}
@@ -268,6 +270,9 @@ jobs:
     #   uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<tag de release>
     #   (et ajoutez sous "with:")  kitRef: <même tag de release>
     uses: ./.github/workflows/pek-run.yml
+    # Le pipeline ne fait que lire le dépôt : le jeton GitHub est limité en conséquence
+    permissions:
+      contents: read
     with:
       # ── À personnaliser ─────────────────────────────────────────────────────
       jiraProjectKey: MYPROJECT   # <-- Remplacer par la clé de votre projet Jira
