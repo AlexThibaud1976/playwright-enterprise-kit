@@ -402,6 +402,40 @@ Each secret is passed only to the steps that use it, never at job level.
 
 - **Lint & Type Check** now also runs `npm run test:unit` (registry, run-result, every provider with mocked HTTP).
 - **Standalone smoke (no integrations)** runs the example tests against the demo app and asserts `run-result.json` is `PASS` — a permanent proof that the kit works without any third party.
+- **Reusable workflow (kit mode)** calls `pek-run.yml` the way another repository would: the kit tooling is fetched at the commit under test and drives a run against the demo app.
+
+### 8.5 Reusable pipeline (`pek-run.yml`) and staying up to date
+
+The manual run is split in two files:
+
+| File | What it holds | Who owns it |
+|---|---|---|
+| `playwright.yml` | triggers, the manual-run form, the scope list, the Jira project key | your project |
+| `pek-run.yml` | the pipeline itself: integrations, grid, tests, Xray, Confluence, publishers | the kit |
+
+`pek-run.yml` is a reusable workflow (`workflow_call`). By default `playwright.yml` calls the copy in the same repository (`uses: ./.github/workflows/pek-run.yml`), so a repository created from the template is self-contained.
+
+**Following the kit.** Point the call at a release of the kit and set `kitRef` to the same tag:
+
+```yaml
+  test-browserstack:
+    name: Tests (manual dispatch)
+    needs: scope
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<release tag>
+    with:
+      kitRef: <same release tag>
+      jiraProjectKey: MYPROJECT
+      # ...the other inputs, unchanged
+    secrets: inherit
+```
+
+- `uses: …@tag` selects the pipeline steps; `kitRef` fetches the matching pipeline scripts (`scripts/`, `integrations/`) into `.pek-kit/` and runs them against your repository. Keep both on the same tag. Use a release published after v1.2.0.
+- Your `pek.config.js`, your plugins and your test results are still read from your repository (`PEK_ROOT`); only the pipeline code comes from the kit.
+- What is **not** updated this way: the code your tests import at run time (`test-fixtures.js`, Playwright configs, `integrations/` for the grid fixtures). That stays your copy.
+- `secrets: inherit` passes every secret of your repository. Across organisations GitHub may refuse it: pass the secrets you use by name instead (they are all declared, all optional, in `pek-run.yml`).
+
+Inputs of `pek-run.yml`: `grid`, `os`, `osVersion`, `browser`, `browserVersion`, `testPattern`, `testDescription`, `testTag`, `issueKey`, `confluenceReport`, `baseUrl`, `useDemoApp`, `jiraProjectKey`, `xrayEndpoint`, `kitRef`, `kitRepository`. Outputs: `status` (PASS / FAIL / UNKNOWN) and `execKey` (the Xray Test Execution, if any).
 
 ---
 
