@@ -288,6 +288,27 @@ test('pek-publish exports the created key to GITHUB_OUTPUT (exec_key for xray)',
   assert.ok(lines.includes('status=UNKNOWN'));
 });
 
+test('engine: the kit scripts run from the kit, against a project that does not contain them', async () => {
+  // A project folder with results only - no scripts/, no integrations/ (reusable workflow, "kit mode")
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'pek-project-'));
+  fs.copyFileSync(path.join(DIR, 'fixture-junit.xml'), path.join(project, 'xray-report.xml'));
+  assert.ok(!fs.existsSync(path.join(project, 'scripts')));
+  const before = fs.readFileSync(path.join(project, 'xray-report.xml'), 'utf8');
+
+  const fetch = mockFetch([['POST', /authenticate$/, '"jwt"'], ['POST', /import\/execution\/junit/, { key: 'PROJ-7' }]]);
+  const env = { PEK_ROOT: project, XRAY_CLIENT_ID: 'a', XRAY_CLIENT_SECRET: 'b', JIRA_PROJECT_KEY: 'PROJ' };
+  const { results, outPath } = await publish({ env, rootDir: project, fetch, log: () => {}, only: ['xray'] });
+
+  assert.deepStrictEqual(results.map((r) => [r.provider, r.status, r.key]), [['xray', 'ok', 'PROJ-7']]);
+  // the kit's post-processing scripts ran on the PROJECT's report...
+  const after = fs.readFileSync(path.join(project, 'xray-report.xml'), 'utf8');
+  assert.notStrictEqual(after, before);
+  assert.match(after, /started-at="/);
+  // ...which is what was uploaded, and the result was written in the project
+  assert.strictEqual(fetch.calls[1].body, after);
+  assert.strictEqual(outPath, path.join(project, 'run-result.json'));
+});
+
 test('engine: one failing provider does not stop the others; keys flow to publishers', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pek-'));
   fs.copyFileSync(path.join(DIR, 'fixture-junit.xml'), path.join(tmp, 'xray-report.xml'));
@@ -303,14 +324,17 @@ test('engine: one failing provider does not stop the others; keys flow to publis
     PEK_WEBHOOK_URL: 'https://example.com/hook',
   };
   const { run, results } = await publish({ env, rootDir: tmp, fetch, log: () => {}, links: [{ label: 'BrowserStack', url: 'https://bs/1', kind: 'grid' }] });
-  // the Xray provider calls kit scripts: they are not in tmp, so it errors - and that must not stop the rest
   const byName = Object.fromEntries(results.map((r) => [r.provider, r.status]));
-  assert.strictEqual(byName.xray, 'error');
+  // Teams points at an unreachable webhook: it errors, and that must not stop the rest
   assert.strictEqual(byName.teams, 'error');
+  assert.strictEqual(byName.xray, 'ok');
   assert.strictEqual(byName.webhook, 'ok');
   const delivered = JSON.parse(fetch.calls.find((c) => /example\.com/.test(c.url)).body);
   assert.strictEqual(delivered.status, 'FAIL');
   assert.ok(delivered.links.some((l) => l.kind === 'grid'));
+  // the key created by the test-management tool reaches the publishers that run after it
+  assert.deepStrictEqual(delivered.testManagement.xray, { key: 'PROJ-1', url: 'https://jira.example/browse/PROJ-1' });
+  assert.ok(delivered.links.some((l) => l.label === 'Xray PROJ-1'));
   assert.ok(fs.existsSync(path.join(tmp, 'run-result.json')));
   assert.strictEqual(run.stats.total, 3);
 });

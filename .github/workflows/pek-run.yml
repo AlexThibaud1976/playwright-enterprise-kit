@@ -1,0 +1,620 @@
+name: PEK run (reusable)
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Playwright Enterprise Kit - the test pipeline as a REUSABLE workflow.
+#
+# One job: resolve the integrations, run the tests (local browsers,
+# BrowserStack or LambdaTest), then publish (Xray, Confluence, TestRail, Slack,
+# GitHub summary...). No integration is mandatory: each one switches on when
+# its secrets are present.
+#
+# Called by .github/workflows/playwright.yml in this repository, and by any
+# repository created from the template that wants to stay up to date:
+#
+#   jobs:
+#     tests:
+#       uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<release tag>
+#       with:
+#         kitRef: <same release tag>     # pipeline scripts of that same version
+#         testTag: "@smoke"
+#       secrets: inherit
+#
+# Updating is then a matter of changing the tag. What this workflow updates is
+# the PIPELINE (these steps and the scripts they call). The code your tests
+# import (test-fixtures.js, playwright configs, integrations/ at test time)
+# stays the copy in your repository.
+#
+# Operating guide: docs/integrations.md, section 8.
+# ──────────────────────────────────────────────────────────────────────────────
+
+on:
+  workflow_call:
+    inputs:
+      grid:
+        description: "Execution grid: auto (BrowserStack > LambdaTest > local, depending on the secrets), browserstack, lambdatest or local"
+        required: false
+        type: string
+        default: "auto"
+      os:
+        description: "Operating system (remote grids): Windows or Mac"
+        required: false
+        type: string
+        default: "Windows"
+      osVersion:
+        description: "OS version, e.g. 11, Sonoma, Sequoia"
+        required: false
+        type: string
+        default: "11"
+      browser:
+        description: "Browser (remote grids): chrome, firefox, safari, edge or chromium"
+        required: false
+        type: string
+        default: "chrome"
+      browserVersion:
+        description: "Browser version, e.g. latest, latest-1, 140"
+        required: false
+        type: string
+        default: "latest"
+      testPattern:
+        description: "Folder or file to run"
+        required: false
+        type: string
+        default: "tests/"
+      testDescription:
+        description: "Label of the run, shown in every tool the results are published to"
+        required: false
+        type: string
+        default: "All Tests"
+      testTag:
+        description: "Playwright tag or title filter passed to --grep, e.g. @smoke"
+        required: false
+        type: string
+        default: ""
+      issueKey:
+        description: "Jira Test Plan key (e.g. PROJ-100): uploads the results to Xray when the Xray secrets exist"
+        required: false
+        type: string
+        default: ""
+      confluenceReport:
+        description: "Publish the run to the Confluence dashboard"
+        required: false
+        type: boolean
+        default: false
+      baseUrl:
+        description: "URL of the application under test (default: the BASE_URL repository variable)"
+        required: false
+        type: string
+        default: ""
+      useDemoApp:
+        description: "Local grid only: run against the bundled demo app even when an application URL is set"
+        required: false
+        type: boolean
+        default: false
+      jiraProjectKey:
+        description: "Jira project key (Xray)"
+        required: false
+        type: string
+        default: ""
+      xrayEndpoint:
+        description: "Xray Cloud endpoint host"
+        required: false
+        type: string
+        default: "xray.cloud.getxray.app"
+      kitRef:
+        description: "Version of the kit tooling to fetch (tag, branch or SHA). Empty: use the scripts of the calling repository"
+        required: false
+        type: string
+        default: ""
+      kitRepository:
+        description: "Repository the kit tooling is fetched from when kitRef is set"
+        required: false
+        type: string
+        default: "AlexThibaud1976/playwright-enterprise-kit"
+    # All optional. A caller in the same organisation can simply use
+    # "secrets: inherit"; otherwise pass the ones you use by name.
+    secrets:
+      BROWSERSTACK_USERNAME:
+        required: false
+      BROWSERSTACK_ACCESS_KEY:
+        required: false
+      LT_USERNAME:
+        required: false
+      LT_ACCESS_KEY:
+        required: false
+      XRAY_CLIENT_ID:
+        required: false
+      XRAY_CLIENT_SECRET:
+        required: false
+      CONFLUENCE_URL:
+        required: false
+      CONFLUENCE_API_TOKEN:
+        required: false
+      JIRA_URL:
+        required: false
+      JIRA_USER:
+        required: false
+      JIRA_API_TOKEN:
+        required: false
+      JIRA_CUSTOM_FIELD_OS:
+        required: false
+      JIRA_CUSTOM_FIELD_OS_VERSION:
+        required: false
+      JIRA_CUSTOM_FIELD_BROWSER:
+        required: false
+      JIRA_CUSTOM_FIELD_BROWSER_VERSION:
+        required: false
+      JIRA_CUSTOM_FIELD_TEST_SCOPE:
+        required: false
+      CONFLUENCE_USER:
+        required: false
+      CONFLUENCE_SPACE_KEY:
+        required: false
+      CONFLUENCE_PAGE_TITLE:
+        required: false
+      CONFLUENCE_PARENT_PAGE_ID:
+        required: false
+      TESTRAIL_URL:
+        required: false
+      TESTRAIL_USER:
+        required: false
+      TESTRAIL_API_KEY:
+        required: false
+      QASE_API_TOKEN:
+        required: false
+      ZEPHYR_API_TOKEN:
+        required: false
+      SLACK_WEBHOOK_URL:
+        required: false
+      TEAMS_WEBHOOK_URL:
+        required: false
+      PEK_WEBHOOK_URL:
+        required: false
+      PEK_WEBHOOK_TOKEN:
+        required: false
+      PEK_WEBHOOK_SECRET:
+        required: false
+    outputs:
+      status:
+        description: "PASS, FAIL or UNKNOWN"
+        value: ${{ jobs.run.outputs.status }}
+      execKey:
+        description: "Xray Test Execution created by the run, if any"
+        value: ${{ jobs.run.outputs.execKey }}
+
+jobs:
+  run:
+    name: Run
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      XRAY_ENDPOINT: ${{ inputs.xrayEndpoint }}
+      JIRA_PROJECT_KEY: ${{ inputs.jiraProjectKey }}
+    outputs:
+      status: ${{ steps.pek-publish.outputs.status }}
+      execKey: ${{ steps.xray-upload.outputs.exec_key }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Kit tooling (the pipeline scripts: scripts/ and integrations/).
+      #   kitRef empty  the scripts of the calling repository itself
+      #   kitRef set    a pinned copy of the kit, fetched next to the project,
+      #                 so the steps below and the scripts they call always
+      #                 come from the same version
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Fetch the kit tooling
+        if: ${{ inputs.kitRef != '' }}
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.kitRepository }}
+          ref: ${{ inputs.kitRef }}
+          path: .pek-kit
+          sparse-checkout: |
+            scripts
+            integrations
+          persist-credentials: false
+
+      - name: Locate the kit tooling
+        shell: bash
+        env:
+          KIT_REF: ${{ inputs.kitRef }}
+        run: |
+          if [ -n "$KIT_REF" ]; then KIT="$GITHUB_WORKSPACE/.pek-kit"; else KIT="$GITHUB_WORKSPACE"; fi
+          if [ ! -f "$KIT/scripts/pek-publish.js" ]; then
+            echo "::error::Kit tooling not found in $KIT (scripts/pek-publish.js). Set the kitRef input, or keep the kit's scripts/ and integrations/ folders in this repository."
+            exit 1
+          fi
+          # PEK_ROOT = the project under test (results, pek.config.js, plugins);
+          # PEK_KIT_DIR = where the pipeline scripts are run from.
+          {
+            echo "PEK_KIT_DIR=$KIT"
+            echo "PEK_ROOT=$GITHUB_WORKSPACE"
+          } >> "$GITHUB_ENV"
+          echo "Kit tooling: ${KIT_REF:-calling repository}"
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Quelles intégrations pour ce run ? (aucune n'est obligatoire)
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Resolve integrations
+        id: providers
+        shell: bash
+        env:
+          INPUT_GRID: ${{ inputs.grid }}
+          INPUT_ISSUE_KEY: ${{ inputs.issueKey }}
+          INPUT_CONFLUENCE: ${{ inputs.confluenceReport }}
+          # Booleans only - secret values never reach this script
+          HAS_BS: ${{ secrets.BROWSERSTACK_USERNAME != '' && secrets.BROWSERSTACK_ACCESS_KEY != '' }}
+          HAS_LT: ${{ secrets.LT_USERNAME != '' && secrets.LT_ACCESS_KEY != '' }}
+          HAS_XRAY: ${{ secrets.XRAY_CLIENT_ID != '' && secrets.XRAY_CLIENT_SECRET != '' }}
+          HAS_CONFLUENCE: ${{ secrets.CONFLUENCE_URL != '' && secrets.CONFLUENCE_API_TOKEN != '' }}
+        run: |
+          GRID="${INPUT_GRID:-auto}"
+          if [ "$GRID" = "auto" ]; then
+            if [ "$HAS_BS" = "true" ]; then GRID=browserstack
+            elif [ "$HAS_LT" = "true" ]; then GRID=lambdatest
+            else GRID=local; fi
+          fi
+          case "$GRID" in
+            browserstack) [ "$HAS_BS" = "true" ] || { echo "::error::grid=browserstack but BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY secrets are missing"; exit 1; } ;;
+            lambdatest)   [ "$HAS_LT" = "true" ] || { echo "::error::grid=lambdatest but LT_USERNAME / LT_ACCESS_KEY secrets are missing"; exit 1; } ;;
+            local) ;;
+            *) echo "::error::Unknown grid '$GRID'"; exit 1 ;;
+          esac
+
+          XRAY=false
+          if [ -n "$INPUT_ISSUE_KEY" ]; then
+            if [ "$HAS_XRAY" = "true" ]; then XRAY=true
+            else echo "::warning::issueKey provided but XRAY_CLIENT_ID / XRAY_CLIENT_SECRET secrets are missing - Xray upload skipped"; fi
+          fi
+
+          CONFLUENCE=false
+          if [ "$INPUT_CONFLUENCE" = "true" ]; then
+            if [ "$HAS_CONFLUENCE" = "true" ]; then CONFLUENCE=true
+            else echo "::warning::confluenceReport=true but CONFLUENCE_* secrets are missing - Confluence report skipped"; fi
+          fi
+
+          echo "Grid: $GRID | Xray: $XRAY | Confluence: $CONFLUENCE"
+          {
+            echo "grid=$GRID"
+            echo "xray=$XRAY"
+            echo "confluence=$CONFLUENCE"
+          } >> "$GITHUB_OUTPUT"
+          echo "PEK_GRID=$GRID" >> "$GITHUB_ENV"
+
+      - name: Validate & resolve BrowserStack configuration
+        if: ${{ steps.providers.outputs.grid == 'browserstack' }}
+        shell: bash
+        # Inputs passed through env (never interpolated into the script body):
+        # ${{ }} expressions are substituted BEFORE the shell parses the script,
+        # so free-text inputs interpolated inline would allow command injection.
+        env:
+          # Credentials let the script validate versions against the live
+          # BrowserStack API instead of the local fallback cache.
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          INPUT_OS: ${{ inputs.os }}
+          INPUT_OS_VERSION: ${{ inputs.osVersion }}
+          INPUT_BROWSER: ${{ inputs.browser }}
+          INPUT_BROWSER_VERSION: ${{ inputs.browserVersion }}
+        run: |
+          node "$PEK_KIT_DIR/scripts/resolve-browserstack-config.js" \
+            --os "$INPUT_OS" \
+            --osVersion "$INPUT_OS_VERSION" \
+            --browser "$INPUT_BROWSER" \
+            --browserVersion "$INPUT_BROWSER_VERSION"
+
+      # Same inputs, translated to LambdaTest capabilities
+      - name: Resolve LambdaTest configuration
+        if: ${{ steps.providers.outputs.grid == 'lambdatest' }}
+        shell: bash
+        env:
+          INPUT_OS: ${{ inputs.os }}
+          INPUT_OS_VERSION: ${{ inputs.osVersion }}
+          INPUT_BROWSER: ${{ inputs.browser }}
+          INPUT_BROWSER_VERSION: ${{ inputs.browserVersion }}
+        run: |
+          case "$INPUT_OS" in
+            Mac) PLATFORM="macOS $INPUT_OS_VERSION" ;;
+            *)   PLATFORM="Windows $INPUT_OS_VERSION" ;;
+          esac
+          case "$INPUT_BROWSER" in
+            chrome)   LT_B=Chrome ;;
+            edge)     LT_B=MicrosoftEdge ;;
+            firefox)  LT_B=pw-firefox ;;
+            safari)   LT_B=pw-webkit ;;
+            chromium) LT_B=pw-chromium ;;
+            *) echo "::error::Unsupported browser '$INPUT_BROWSER'"; exit 1 ;;
+          esac
+          DEVICE=$(echo "lt-${INPUT_OS}-${INPUT_OS_VERSION}-${INPUT_BROWSER}-${INPUT_BROWSER_VERSION}" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9.\n-' '-')
+          {
+            echo "LT_PLATFORM=$PLATFORM"
+            echo "LT_BROWSER=$LT_B"
+            echo "LT_BROWSER_VERSION=$INPUT_BROWSER_VERSION"
+            echo "DEVICE_NAME=$DEVICE"
+          } >> "$GITHUB_ENV"
+          echo "LambdaTest: $PLATFORM / $LT_B $INPUT_BROWSER_VERSION"
+
+      - name: Resolve local configuration
+        if: ${{ steps.providers.outputs.grid == 'local' }}
+        shell: bash
+        run: echo "DEVICE_NAME=local-chromium" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright (chromium)
+        shell: bash
+        env:
+          GRID: ${{ steps.providers.outputs.grid }}
+        run: |
+          # Remote grids only need the client driver; local runs need the browser + OS deps
+          if [ "$GRID" = "local" ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+
+      # ──────────────────────────────────────────────────────────────────────
+      # What to run: a path (testPattern) and/or a Playwright tag or title
+      # filter (testTag, passed to --grep). Free-text inputs are kept on one
+      # line before they reach the step outputs.
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Determine test pattern
+        id: test-pattern
+        shell: bash
+        env:
+          PATTERN: ${{ inputs.testPattern }}
+          DESCRIPTION: ${{ inputs.testDescription }}
+          TAG: ${{ inputs.testTag }}
+        run: |
+          PATTERN="$(printf '%s' "${PATTERN:-tests/}" | tr -d '\r\n')"
+          DESCRIPTION="$(printf '%s' "${DESCRIPTION:-All Tests}" | tr -d '\r\n')"
+          TAG="$(printf '%s' "$TAG" | tr -d '\r\n')"
+          if [ -n "$TAG" ]; then
+            DESCRIPTION="$DESCRIPTION ($TAG)"
+          fi
+
+          {
+            echo "pattern=$PATTERN"
+            echo "description=$DESCRIPTION"
+            echo "grep=$TAG"
+          } >> "$GITHUB_OUTPUT"
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Exécution des tests sur BrowserStack
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Run tests on BrowserStack
+        id: run-tests
+        if: ${{ steps.providers.outputs.grid == 'browserstack' }}
+        run: npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --config=playwright.config.browserstack.js
+        env:
+          TEST_PATTERN: ${{ steps.test-pattern.outputs.pattern }}
+          TEST_GREP: ${{ steps.test-pattern.outputs.grep }}
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          BROWSERSTACK_BUILD_NAME: "GitHub Actions #${{ github.run_number }} - ${{ github.ref_name }} - ${{ env.DEVICE_NAME }} - ${{ steps.test-pattern.outputs.description }}"
+          BASE_URL: ${{ inputs.baseUrl || vars.BASE_URL || 'http://localhost:3000' }}
+          BS_WORKERS: "5"
+          CI: true
+        continue-on-error: true
+
+      - name: Run tests on LambdaTest
+        id: run-tests-lt
+        if: ${{ steps.providers.outputs.grid == 'lambdatest' }}
+        run: npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --config=playwright.config.grid.js
+        env:
+          TEST_PATTERN: ${{ steps.test-pattern.outputs.pattern }}
+          TEST_GREP: ${{ steps.test-pattern.outputs.grep }}
+          LT_USERNAME: ${{ secrets.LT_USERNAME }}
+          LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
+          LT_BUILD_NAME: "GitHub Actions #${{ github.run_number }} - ${{ github.ref_name }} - ${{ env.DEVICE_NAME }} - ${{ steps.test-pattern.outputs.description }}"
+          BASE_URL: ${{ inputs.baseUrl || vars.BASE_URL || 'http://localhost:3000' }}
+          CI: true
+        continue-on-error: true
+
+      # Without a BASE_URL repo variable, the bundled demo app is served and
+      # tested, so a freshly cloned template gives a meaningful green run.
+      - name: Run tests locally (no remote grid)
+        id: run-tests-local
+        if: ${{ steps.providers.outputs.grid == 'local' }}
+        shell: bash
+        run: |
+          if [ -n "$BASE_URL" ] && [ "$USE_DEMO" != "true" ]; then
+            npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --project=chromium
+          else
+            echo "::notice::No application URL (baseUrl input / BASE_URL variable), or useDemoApp=true - running against the bundled demo app (demo-site/)"
+            npx playwright test "$TEST_PATTERN" ${TEST_GREP:+--grep "$TEST_GREP"} --config=playwright.config.demo.ts
+          fi
+        env:
+          TEST_PATTERN: ${{ steps.test-pattern.outputs.pattern }}
+          TEST_GREP: ${{ steps.test-pattern.outputs.grep }}
+          BASE_URL: ${{ inputs.baseUrl || vars.BASE_URL }}
+          USE_DEMO: ${{ inputs.useDemoApp }}
+          CI: true
+        continue-on-error: true
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Post-exécution
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Fetch BrowserStack build link
+        if: ${{ always() && steps.providers.outputs.grid == 'browserstack' }}
+        id: bs-link
+        shell: bash
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          BROWSERSTACK_BUILD_NAME: "GitHub Actions #${{ github.run_number }} - ${{ github.ref_name }} - ${{ env.DEVICE_NAME }} - ${{ steps.test-pattern.outputs.description }}"
+        run: node "$PEK_KIT_DIR/scripts/get-browserstack-build-link.js"
+
+      - name: Add timestamps to Xray report
+        if: ${{ always() && hashFiles('xray-report.xml') != '' }}
+        run: node "$PEK_KIT_DIR/scripts/add-timestamps-to-xray-report.js" xray-report.xml
+
+      - name: Upload test artifacts
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-report-${{ env.DEVICE_NAME || 'run' }}
+          path: |
+            playwright-report/
+            xray-report.xml
+            test-results.json
+          retention-days: 30
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Xray : crée la Test Execution dans Jira, puis l'enrichit (champs
+      # personnalisés, labels, titre, rapport HTML, liens GitHub / BrowserStack).
+      # C'est le fournisseur Node du kit (integrations/test-management/xray.js),
+      # le même que `npm run pek:publish` en local : un seul chemin, sans
+      # PowerShell. L'enrichissement est non bloquant ; un échec de l'import
+      # fait échouer l'étape (--strict).
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Upload results to Xray
+        if: ${{ always() && steps.providers.outputs.xray == 'true' }}
+        id: xray-upload
+        shell: bash
+        # Values and secrets passed through env (never interpolated into the
+        # script body, and secrets kept off the command line).
+        env:
+          XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+          JIRA_URL: ${{ secrets.JIRA_URL }}
+          JIRA_USER: ${{ secrets.JIRA_USER }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_CUSTOM_FIELD_OS: ${{ secrets.JIRA_CUSTOM_FIELD_OS }}
+          JIRA_CUSTOM_FIELD_OS_VERSION: ${{ secrets.JIRA_CUSTOM_FIELD_OS_VERSION }}
+          JIRA_CUSTOM_FIELD_BROWSER: ${{ secrets.JIRA_CUSTOM_FIELD_BROWSER }}
+          JIRA_CUSTOM_FIELD_BROWSER_VERSION: ${{ secrets.JIRA_CUSTOM_FIELD_BROWSER_VERSION }}
+          JIRA_CUSTOM_FIELD_TEST_SCOPE: ${{ secrets.JIRA_CUSTOM_FIELD_TEST_SCOPE }}
+          INPUT_ISSUE_KEY: ${{ inputs.issueKey }}
+          TEST_SCOPE: ${{ steps.test-pattern.outputs.description }}
+          BS_BUILD_URL: ${{ steps.bs-link.outputs.build_url }}
+        # Outputs: exec_key (the created Test Execution), used by the steps below
+        run: |
+          ARGS=(--only xray --strict --scope "$TEST_SCOPE" --test-plan "$INPUT_ISSUE_KEY")
+          if [ -n "$BS_BUILD_URL" ]; then ARGS+=(--link "grid:BrowserStack Build=$BS_BUILD_URL"); fi
+          node "$PEK_KIT_DIR/scripts/pek-publish.js" "${ARGS[@]}"
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Déterminer le résultat depuis le XML
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Determine test result
+        if: always()
+        id: test-result
+        shell: bash
+        run: |
+          if [ -f "xray-report.xml" ]; then
+            FAILURES=$(grep -oP 'failures="\K[0-9]+' xray-report.xml | head -1)
+            ERRORS=$(grep -oP 'errors="\K[0-9]+' xray-report.xml | head -1)
+            if [ "$FAILURES" = "0" ] && [ "$ERRORS" = "0" ]; then
+              echo "result=PASS" >> $GITHUB_OUTPUT
+              echo "All tests passed"
+            else
+              echo "result=FAIL" >> $GITHUB_OUTPUT
+              echo "Tests failed: $FAILURES failures, $ERRORS errors"
+            fi
+          else
+            echo "result=UNKNOWN" >> $GITHUB_OUTPUT
+            echo "XML report not found"
+          fi
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Rapport Confluence (optionnel, toggle via confluenceReport)
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Update Confluence Report
+        if: ${{ always() && steps.providers.outputs.confluence == 'true' }}
+        shell: bash
+        env:
+          CONFLUENCE_URL: ${{ secrets.CONFLUENCE_URL }}
+          CONFLUENCE_USER: ${{ secrets.CONFLUENCE_USER }}
+          CONFLUENCE_API_TOKEN: ${{ secrets.CONFLUENCE_API_TOKEN }}
+          CONFLUENCE_SPACE_KEY: ${{ secrets.CONFLUENCE_SPACE_KEY }}
+          CONFLUENCE_PAGE_TITLE: ${{ secrets.CONFLUENCE_PAGE_TITLE }}
+          CONFLUENCE_PARENT_PAGE_ID: ${{ secrets.CONFLUENCE_PARENT_PAGE_ID }}
+          JIRA_URL: ${{ secrets.JIRA_URL }}
+          EXEC_KEY: ${{ steps.xray-upload.outputs.exec_key }}
+          TEST_RESULT: ${{ steps.test-result.outputs.result }}
+          TEST_SCOPE: ${{ steps.test-pattern.outputs.description }}
+          BS_BUILD_URL: ${{ steps.bs-link.outputs.build_url }}
+        run: |
+          node "$PEK_KIT_DIR/scripts/update-confluence-report.js" \
+            --exec-key "$EXEC_KEY" \
+            --test-result "$TEST_RESULT" \
+            --test-scope "$TEST_SCOPE" \
+            --run-number "$GITHUB_RUN_NUMBER" \
+            --run-id "$GITHUB_RUN_ID" \
+            --repository "$GITHUB_REPOSITORY" \
+            --browserstack-url "$BS_BUILD_URL"
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Autres intégrations (TestRail, Qase, Zephyr Scale, Slack, Teams,
+      # webhook, résumé GitHub...) - chacune s'active si ses secrets existent.
+      # Xray et Confluence sont gérés par les étapes dédiées ci-dessus.
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Publish to other integrations
+        if: always()
+        id: pek-publish
+        shell: bash
+        env:
+          PEK_TEST_MANAGEMENT: ${{ vars.PEK_TEST_MANAGEMENT }}
+          PEK_PUBLISHERS: ${{ vars.PEK_PUBLISHERS }}
+          TEST_SCOPE: ${{ steps.test-pattern.outputs.description }}
+          EXEC_KEY: ${{ steps.xray-upload.outputs.exec_key }}
+          JIRA_URL: ${{ secrets.JIRA_URL }}
+          BS_BUILD_URL: ${{ steps.bs-link.outputs.build_url }}
+          TESTRAIL_URL: ${{ secrets.TESTRAIL_URL }}
+          TESTRAIL_USER: ${{ secrets.TESTRAIL_USER }}
+          TESTRAIL_API_KEY: ${{ secrets.TESTRAIL_API_KEY }}
+          TESTRAIL_PROJECT_ID: ${{ vars.TESTRAIL_PROJECT_ID }}
+          TESTRAIL_SUITE_ID: ${{ vars.TESTRAIL_SUITE_ID }}
+          QASE_API_TOKEN: ${{ secrets.QASE_API_TOKEN }}
+          QASE_PROJECT_CODE: ${{ vars.QASE_PROJECT_CODE }}
+          ZEPHYR_API_TOKEN: ${{ secrets.ZEPHYR_API_TOKEN }}
+          ZEPHYR_PROJECT_KEY: ${{ vars.ZEPHYR_PROJECT_KEY }}
+          ZEPHYR_BASE_URL: ${{ vars.ZEPHYR_BASE_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_NOTIFY_ON: ${{ vars.SLACK_NOTIFY_ON }}
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          TEAMS_NOTIFY_ON: ${{ vars.TEAMS_NOTIFY_ON }}
+          PEK_WEBHOOK_URL: ${{ secrets.PEK_WEBHOOK_URL }}
+          PEK_WEBHOOK_TOKEN: ${{ secrets.PEK_WEBHOOK_TOKEN }}
+          PEK_WEBHOOK_SECRET: ${{ secrets.PEK_WEBHOOK_SECRET }}
+        run: |
+          ARGS=(--scope "$TEST_SCOPE" --exclude xray,confluence)
+          if [ -n "$BS_BUILD_URL" ]; then ARGS+=(--link "grid:BrowserStack build=$BS_BUILD_URL"); fi
+          if [ -n "$EXEC_KEY" ] && [ -n "$JIRA_URL" ]; then ARGS+=(--link "Xray $EXEC_KEY=$JIRA_URL/browse/$EXEC_KEY"); fi
+          node "$PEK_KIT_DIR/scripts/pek-publish.js" "${ARGS[@]}"
+
+      - name: Upload run result
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: run-result-${{ env.DEVICE_NAME || 'run' }}
+          path: run-result.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # ──────────────────────────────────────────────────────────────────────
+      # Fail le job si des tests ont échoué
+      # ──────────────────────────────────────────────────────────────────────
+      - name: Check test results
+        if: always()
+        shell: bash
+        env:
+          RUN_OUTCOME: ${{ steps.run-tests.outcome }}
+          RUN_OUTCOME_LT: ${{ steps.run-tests-lt.outcome }}
+          RUN_OUTCOME_LOCAL: ${{ steps.run-tests-local.outcome }}
+        run: |
+          if [ "$RUN_OUTCOME" == "failure" ] || [ "$RUN_OUTCOME_LT" == "failure" ] || [ "$RUN_OUTCOME_LOCAL" == "failure" ]; then
+            echo "Tests failed"
+            exit 1
+          fi
