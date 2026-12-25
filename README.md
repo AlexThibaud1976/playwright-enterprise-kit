@@ -38,6 +38,12 @@ npm run test:report    # opens the HTML report
 npm run pek:doctor     # shows which integrations are on (none yet - that's fine)
 ```
 
+Nothing to install at all? Open the kit in a ready-made cloud environment (Node, Chromium and the Playwright extension included), then run `npm run test:demo` in its terminal:
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/AlexThibaud1976/playwright-enterprise-kit)
+
+The same definition ([`.devcontainer/`](.devcontainer/devcontainer.json)) works locally with the VS Code Dev Containers extension.
+
 | The demo app under test | The report you get |
 |---|---|
 | <img src="docs/images/demo-dashboard.png" alt="Demo app dashboard: a release checklist with tasks, filters and a progress counter"> | <img src="docs/images/html-report.png" alt="Playwright HTML report listing the 12 passed example tests with their tags"> |
