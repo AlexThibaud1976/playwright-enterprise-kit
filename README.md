@@ -33,7 +33,7 @@ playwright-enterprise-kit/
 │       ├── playwright.yml          # Parameterized CI/CD (local / BrowserStack / LambdaTest + integrations)
 │       └── ci-check.yml            # PR checks (typecheck, unit tests, standalone smoke, MCP build)
 │   └── dependabot.yml              # Weekly dependency / GitHub Actions updates
-├── demo-site/                      # Tiny demo app to try the kit without any application
+├── demo-site/                      # Demo app (sign-in + dashboard) to try the kit without any application
 ├── docs/
 │   ├── integrations.md             # Integrations operating guide (EN)
 │   ├── integrations-fr.md          # Mode opératoire des intégrations (FR)
@@ -50,7 +50,9 @@ playwright-enterprise-kit/
 │   ├── src/                        # TypeScript sources (8 pek_* tools)
 │   └── README.md                   # Short setup guide
 ├── pages/
-│   └── base.page.ts               # Base class for your Page Objects
+│   ├── base.page.ts               # Base class for your Page Objects
+│   ├── login.page.ts              # Example Page Object (demo app)
+│   └── dashboard.page.ts          # Example Page Object (demo app)
 ├── scripts/
 │   ├── upload-xray.ps1             # Upload JUnit XML to Xray Cloud
 │   ├── jira-post-execution.ps1     # Enrich the Jira Test Execution
@@ -64,8 +66,9 @@ playwright-enterprise-kit/
 │   └── demo-server.js              # Static server for demo-site/
 ├── tests/
 │   └── example/
-│       ├── 01-sanity.spec.ts       # Sanity test (health check)
-│       └── 02-login.spec.ts        # Example with POM
+│       ├── 01-sanity.spec.ts       # Sanity check, works against any application (@sanity)
+│       ├── 02-login.spec.ts        # Sign-in scenarios with a Page Object
+│       └── 03-dashboard.spec.ts    # User journey: steps, lists, filters
 ├── utils/
 │   └── helpers.ts                  # Generic utilities
 ├── browserstack.config.js          # Centralized BrowserStack configuration
@@ -285,19 +288,21 @@ JIRA_CUSTOM_FIELD_TEST_SCOPE
 import { BasePage } from './base.page';
 
 export class LoginPage extends BasePage {
-  readonly emailInput = this.page.locator('input[name="email"]');
-  readonly passwordInput = this.page.locator('input[name="password"]');
-  readonly submitButton = this.page.locator('button[type="submit"]');
+  // User-facing locators survive markup changes better than CSS selectors
+  readonly emailInput = this.page.getByLabel('Email');
+  readonly passwordInput = this.page.getByLabel('Password');
+  readonly submitButton = this.page.getByRole('button', { name: 'Sign in' });
 
   async login(email: string, password: string) {
     await this.navigate('/login');
     await this.emailInput.fill(email);
     await this.passwordInput.fill(password);
     await this.submitButton.click();
-    await this.page.waitForLoadState('networkidle');
   }
 }
 ```
+
+Working examples to copy: [`pages/login.page.ts`](pages/login.page.ts) and [`pages/dashboard.page.ts`](pages/dashboard.page.ts), used by the tests in [`tests/example/`](tests/example/).
 
 ### 2. Write the tests
 
@@ -318,10 +323,12 @@ test.describe('Login', () => {
     await loginPage.login('user@example.com', 'password');
 
     await captureEvidence(page, testInfo, 'after-login');
-    await expect(page).toHaveURL('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   });
 });
 ```
+
+No `waitForLoadState('networkidle')` and no fixed delays: Playwright actions and `expect(locator)` assertions wait on their own.
 
 ### 3. Add the scope to the workflow
 

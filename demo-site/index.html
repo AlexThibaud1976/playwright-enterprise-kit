@@ -1,10 +1,24 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>PEK Demo App</title></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PEK Demo App</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
 <body>
-  <h1>Playwright Enterprise Kit - demo app</h1>
-  <p>Static page served by <code>scripts/demo-server.js</code> so the kit can be tried
-     (and its CI verified) without any real application or third-party tool.</p>
-  <a href="/login">Login</a>
+  <header class="bar">
+    <a class="brand" href="/">PEK <span>Demo App</span></a>
+    <nav aria-label="Main"><a href="/login/">Sign in</a></nav>
+  </header>
+  <main>
+    <div class="card">
+      <h1>Release checklist</h1>
+      <p class="lead">A tiny application bundled with the Playwright Enterprise Kit, so the kit can be
+        tried - and its CI verified - without any real application or third-party account.</p>
+      <a class="button" href="/login/">Sign in to the checklist</a>
+    </div>
+  </main>
+  <footer>Served by <code>scripts/demo-server.js</code> &middot; replace it with your own application through <code>BASE_URL</code></footer>
 </body>
 </html>

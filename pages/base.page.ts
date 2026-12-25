@@ -8,18 +8,23 @@
  *   import { BasePage } from './base.page';
  *
  *   export class LoginPage extends BasePage {
- *     readonly emailInput = this.page.locator('input[name="email"]');
- *     readonly passwordInput = this.page.locator('input[name="password"]');
- *     readonly submitButton = this.page.locator('button[type="submit"]');
+ *     readonly emailInput = this.page.getByLabel('Email');
+ *     readonly passwordInput = this.page.getByLabel('Password');
+ *     readonly submitButton = this.page.getByRole('button', { name: 'Sign in' });
  *
  *     async login(email: string, password: string) {
- *       await this.navigate('/login');
  *       await this.emailInput.fill(email);
  *       await this.passwordInput.fill(password);
  *       await this.submitButton.click();
- *       await this.page.waitForLoadState('networkidle');
  *     }
  *   }
+ *
+ * A complete example lives next to this file: login.page.ts, dashboard.page.ts.
+ *
+ * Locators: prefer the user-facing ones (getByRole, getByLabel, getByText) to
+ * CSS selectors - they survive markup changes and double as accessibility checks.
+ * Waiting: do not wait for 'networkidle' or fixed delays; Playwright actions and
+ * web-first assertions (expect(locator).toBeVisible()...) wait on their own.
  */
 
 import { Page, Locator, expect } from '@playwright/test';
@@ -33,7 +38,6 @@ export abstract class BasePage {
    */
   async navigate(path: string): Promise<void> {
     await this.page.goto(path);
-    await this.page.waitForLoadState('networkidle');
   }
 
   /**
