@@ -1,18 +1,18 @@
 ## Description
 
-Décrivez brièvement les changements apportés.
+Briefly describe what changes and why.
 
-## Type de changement
+## Type of change
 
-- [ ] Correction de bug
-- [ ] Nouvelle fonctionnalité
+- [ ] Bug fix
+- [ ] New tests / new feature
 - [ ] Refactoring
 - [ ] Documentation
-- [ ] Autre
+- [ ] Other
 
-## Checklist avant merge
+## Checklist before merge
 
-- [ ] Les tests Playwright passent (`npm test`)
-- [ ] Le code a été relu et approuvé par `@alexthibaud1976`
-- [ ] Aucune donnée sensible (tokens, mots de passe) n'est commitée
-- [ ] La branche est à jour avec `main`
+- [ ] Tests pass locally (`npm run test:demo` or `npm test`)
+- [ ] The "CI Check" jobs are green
+- [ ] No sensitive data (tokens, passwords, `.env`) is committed
+- [ ] The branch is up to date with `main`

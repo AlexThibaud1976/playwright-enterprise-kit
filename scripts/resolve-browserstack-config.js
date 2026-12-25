@@ -24,6 +24,8 @@
 
 const fs = require('fs');
 
+require('../integrations/lib/load-env').loadEnvFiles({ extra: ['.env.browserstack'] });
+
 // Local fallback cache - used if the BrowserStack API is unreachable.
 // OS versions are validated strictly against this list. Browser versions are
 // only indicative: in fallback mode any numeric version is accepted (see

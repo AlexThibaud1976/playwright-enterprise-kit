@@ -18,6 +18,10 @@
  *   BROWSERSTACK_BUILD_NAME  - Build name (auto-generated if not set)
  */
 
+// .env.browserstack (then .env) is loaded here - no `source` needed, on any OS.
+// Variables already set in the environment always win.
+require('./integrations/lib/load-env').loadEnvFiles({ extra: ['.env.browserstack'] });
+
 const runInOrder = process.env.BS_RUN_IN_ORDER !== 'false';
 const requestedWorkers = parseInt(process.env.BS_WORKERS || '5', 10);
 const now = new Date();

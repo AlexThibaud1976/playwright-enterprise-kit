@@ -95,6 +95,15 @@ npm run pek:publish -- --scope "Smoke"
 
 That is the complete "standalone" mode: no Jira, Confluence, BrowserStack or any account needed.
 
+### Where the variables come from
+
+Every variable in this guide can be set in a `.env` file at the kit root (`cp .env.example .env`). It is loaded automatically by every kit command, on any OS:
+
+- A variable already set in the environment (shell, CI secret, MCP client config) **always wins** over the file.
+- `.env.local` is read before `.env` (handy for personal overrides); `.env.browserstack` is read by the BrowserStack commands only.
+- Placeholder values left over from `.env.example` (`your_xxx`, `https://yourcompany…`) are ignored, and `npm run pek:doctor` lists them.
+- `PEK_ENV_FILE=none` disables loading; `PEK_ENV_FILE=.env.staging` reads that file instead of the defaults.
+
 ---
 
 ## 3. How providers are selected

@@ -74,7 +74,7 @@ export abstract class BasePage {
   }
 
   /**
-   * Retourne l'URL courante.
+   * Returns the current URL.
    */
   get url(): string {
     return this.page.url();
