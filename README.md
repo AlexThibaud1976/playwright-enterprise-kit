@@ -473,8 +473,6 @@ playwright-enterprise-kit/
 │   ├── login.page.ts              # Example Page Object (demo app)
 │   └── dashboard.page.ts          # Example Page Object (demo app)
 ├── scripts/
-│   ├── upload-xray.ps1             # Upload JUnit XML to Xray Cloud
-│   ├── jira-post-execution.ps1     # Enrich the Jira Test Execution
 │   ├── update-confluence-report.js # Update Confluence dashboard
 │   ├── resolve-browserstack-config.js  # Validate BrowserStack configuration
 │   ├── get-browserstack-build-link.js  # Retrieve BrowserStack build link

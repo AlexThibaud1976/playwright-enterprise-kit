@@ -23,7 +23,9 @@
  *   --strict               Exit 1 if a provider errors
  *   --json                 Print a machine-readable summary as the last stdout line
  *
- * Exports (GitHub Actions): status, run_result to $GITHUB_OUTPUT.
+ * Exports (GitHub Actions) to $GITHUB_OUTPUT: status, run_result, and one
+ * <provider>_key per test-management tool that created something (xray_key,
+ * testrail_key...). exec_key is the historical name of xray_key.
  */
 const fs = require('fs');
 const { publish } = require('../integrations/lib/publish');
@@ -89,7 +91,13 @@ async function main() {
   };
 
   if (process.env.GITHUB_OUTPUT) {
-    fs.appendFileSync(process.env.GITHUB_OUTPUT, `status=${run.status}\nrun_result=${outPath}\n`);
+    const lines = [`status=${run.status}`, `run_result=${outPath}`];
+    for (const r of results) {
+      if (!r.key || /[\r\n]/.test(r.key)) continue;
+      lines.push(`${r.provider.replace(/-/g, '_')}_key=${r.key}`);
+      if (r.provider === 'xray') lines.push(`exec_key=${r.key}`);
+    }
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, lines.join('\n') + '\n');
   }
 
   if (opts.json) {

@@ -12,12 +12,12 @@ MCP (Model Context Protocol) server for the **Playwright Enterprise Kit**. It ex
 | `pek_get_last_run_summary` | Lists last-run artefacts (`xray-report.xml`, `playwright-report/`, `test-results/`) with timestamps | filesystem |
 | `pek_resolve_browserstack_config` | Validates an OS/browser combo against the BrowserStack API and returns `BS_*` env vars | `scripts/resolve-browserstack-config.js` |
 | `pek_get_browserstack_build_link` | Finds the Automate dashboard URL for a build name | `scripts/get-browserstack-build-link.js` |
-| `pek_upload_to_xray` | Uploads JUnit results to Xray Cloud, returns the created Test Execution key | TypeScript port of `scripts/upload-xray.ps1` (cross-platform, no PowerShell needed) + `scripts/remove-test-keys.js` |
+| `pek_upload_to_xray` | Uploads JUnit results to Xray Cloud, returns the created Test Execution key | the kit's Xray upload (`uploadJUnit` in `integrations/test-management/xray.js`) + `scripts/remove-test-keys.js` |
 | `pek_update_confluence_report` | Appends an execution row to the Confluence "Test Execution Dashboard" | `scripts/update-confluence-report.js` |
 | `pek_list_integrations` | Lists every kit integration (grids, test-management tools, publishers, plugins) and which are active — variable names only, never values | `scripts/pek-doctor.js` |
 | `pek_publish_results` | Publishes the last run to the active integrations (Xray, Zephyr Scale, TestRail, Qase, Confluence, Slack, Teams, webhook, plugins); `only` / `exclude` / `dryRun` | `scripts/pek-publish.js` |
 
-Design principle: wherever a kit script is already Node, the tool **wraps** it (single source of truth). Only the PowerShell Xray upload was ported to TypeScript so the server runs identically on Windows, macOS and Linux.
+Design principle: every tool **wraps** kit code (single source of truth) — a kit script or, for the Xray upload, the kit's Xray provider. Nothing is reimplemented in the server, and nothing needs PowerShell: it runs identically on Windows, macOS and Linux.
 
 ## Install & build
 

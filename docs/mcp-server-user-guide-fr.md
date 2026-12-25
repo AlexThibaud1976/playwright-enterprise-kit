@@ -83,7 +83,7 @@ flowchart LR
     B -- "spawn node" --> E
     B -- "spawn npx" --> F
     B -- "spawn node" --> K
-    B -- "fetch natif<br/>(port TS de upload-xray.ps1)" --> J
+    B -- "fetch natif<br/>(fournisseur Xray du kit)" --> J
     C --> H
     D --> H
     E --> I
@@ -92,7 +92,7 @@ flowchart LR
 Deux règles de conception :
 
 1. **Les scripts Node existants restent la source de vérité.** Les tools BrowserStack et Confluence *wrappent* `scripts/*.js` via des processus enfants ; tout correctif apporté à ces scripts est automatiquement répercuté côté serveur MCP.
-2. **La seule réimplémentation est l'upload Xray** (`src/services/xray.ts`), port TypeScript de `scripts/upload-xray.ps1`, pour que le serveur tourne à l'identique sous Windows, macOS et Linux sans dépendance PowerShell. Même flux API : `POST /api/v2/authenticate` → `POST /api/v2/import/execution/junit`, y compris le nettoyage préalable des propriétés `test_key` orphelines via `scripts/remove-test-keys.js`.
+2. **Rien n'est réimplémenté.** L'upload Xray (`src/services/xray.ts`) appelle le `uploadJUnit` du kit (`integrations/test-management/xray.js`), le même code que celui exécuté par le workflow GitHub Actions et par `npm run pek:publish` : `POST /api/v2/authenticate` → `POST /api/v2/import/execution/junit`, après le nettoyage des propriétés `test_key` orphelines via `scripts/remove-test-keys.js`. Le serveur tourne à l'identique sous Windows, macOS et Linux ; plus rien ne nécessite PowerShell.
 
 Arborescence des sources :
 
@@ -460,7 +460,7 @@ Retrouve l'URL du dashboard BrowserStack Automate d'un build par son nom. Strat�
 
 ### 8.5 `pek_upload_to_xray` ⚠️ *crée une Test Execution Jira à chaque appel*
 
-Envoie un rapport JUnit XML vers **Xray Cloud** et rattache la Test Execution créée à un Test Plan Jira existant. Port TypeScript de `scripts/upload-xray.ps1`, multiplateforme. Avant l'upload, les propriétés `test_key` orphelines sont supprimées via `scripts/remove-test-keys.js` (même comportement que l'original PowerShell), pour que les tests non encore déclarés dans Jira ne cassent pas l'import.
+Envoie un rapport JUnit XML vers **Xray Cloud** et rattache la Test Execution créée à un Test Plan Jira existant. Il exécute l'upload Xray du kit (upload seul : pour l'enrichissement Jira, utilisez `pek_publish_results`). Avant l'upload, les propriétés `test_key` orphelines sont supprimées via `scripts/remove-test-keys.js`, pour que les tests non encore déclarés dans Jira ne cassent pas l'import.
 
 **Paramètres**
 

@@ -44,7 +44,7 @@ export default defineConfig({
       embedAttachmentsAsProperty: 'testrun_evidence',
       textContentAnnotations: ['test_description', 'testrun_comment'],
       // test_key entries for tests not yet in Jira are stripped before upload
-      // by scripts/remove-test-keys.js (called from upload-xray.ps1).
+      // by scripts/remove-test-keys.js (called by the Xray provider).
     }],
     // Tool-agnostic machine-readable results, consumed by scripts/pek-publish.js
     ['json', { outputFile: 'test-results.json' }],

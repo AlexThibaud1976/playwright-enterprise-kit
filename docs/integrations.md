@@ -219,7 +219,7 @@ All of them are fed by `npm run pek:publish` (or the MCP tool `pek_publish_resul
 npm run pek:publish -- --test-plan MYPROJECT-100 --scope "Regression"
 ```
 
-It runs the same steps as the CI scripts: `add-timestamps-to-xray-report.js` → `remove-test-keys.js` → JUnit import → Jira enrichment (Node equivalent of `jira-post-execution.ps1`, no PowerShell needed). The GitHub Actions workflow keeps using the original PowerShell scripts.
+This provider is the kit's **single Xray path**: the GitHub Actions workflow, `npm run pek:publish`, other CI systems and the MCP server all run it. Steps: `add-timestamps-to-xray-report.js` → `remove-test-keys.js` → JUnit import → Jira enrichment (custom fields, labels, title, HTML report attachment, remote links). Each enrichment step is non-blocking. Nothing in the kit needs PowerShell. In GitHub Actions the created Test Execution key is the `exec_key` output of the step.
 
 Linking tests: `test_key` annotation, as documented in the README.
 
@@ -375,7 +375,7 @@ Inputs: the Playwright JSON report (`test-results.json`, produced by every kit c
 
 Without any secret, a manual run executes locally — against the demo app when the `BASE_URL` variable is not set — and publishes the GitHub summary: the template is green out of the box.
 
-Pipeline order: resolve integrations → (BrowserStack/LambdaTest config) → tests → BrowserStack link → Xray upload → Jira enrichment → Confluence → **other integrations** (`pek-publish --exclude xray,confluence`) → artifacts (`run-result.json` included) → fail the job if tests failed.
+Pipeline order: resolve integrations → (BrowserStack/LambdaTest config) → tests → BrowserStack link → Xray upload and Jira enrichment (one step, the `xray` provider) → Confluence → **other integrations** (`pek-publish --exclude xray,confluence`) → artifacts (`run-result.json` included) → fail the job if tests failed.
 
 ### 8.2 Push / pull request
 
@@ -516,13 +516,14 @@ Rules of thumb: never log secrets (`lib/http.js` already redacts URLs in errors)
 | BrowserStack credentials present → tests run on BrowserStack, otherwise locally | identical (`grid: auto`) |
 | `npm test`, `npm run test:browserstack`, other npm scripts | identical |
 | `browserstack-fixtures.js`, `browserstack.config.js`, `playwright.config.browserstack.js` | unchanged files |
-| `upload-xray.ps1`, `jira-post-execution.ps1`, `update-confluence-report.js`, BrowserStack scripts | unchanged and still used by the workflow |
+| `upload-xray.ps1`, `jira-post-execution.ps1` | removed: the workflow runs the `xray` provider instead, which sends the same requests to Xray and Jira |
+| `update-confluence-report.js`, BrowserStack scripts | unchanged and still used by the workflow |
 | `xray-report.xml`, HTML report | still produced; `test-results.json` added |
-| Manual workflow with `issueKey` + Xray/BrowserStack secrets | same steps, same order, same outputs |
+| Manual workflow with `issueKey` + Xray/BrowserStack secrets | same result in Jira and same `exec_key` output; the Xray upload and the Jira enrichment are now one step |
 | The 6 `pek_*` MCP tools | unchanged; 2 tools added |
 | Evidence attached only for `DEMO-*` keys (bug) | fixed: any Jira key |
 
-What changed on purpose: `issueKey` is optional, missing Xray/Confluence secrets now produce a warning instead of a red job, and a manual run without BrowserStack secrets runs locally instead of failing.
+What changed on purpose: `issueKey` is optional, missing Xray/Confluence secrets now produce a warning instead of a red job, and a manual run without BrowserStack secrets runs locally instead of failing. The Xray upload no longer needs PowerShell; two details differ from the former scripts: the OS / browser custom fields are filled from the active grid (BrowserStack, LambdaTest or local) instead of the `BS_*` variables only, and when Jira refuses one custom field value the others are still set.
 
 ---
 

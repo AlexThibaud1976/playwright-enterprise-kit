@@ -221,7 +221,7 @@ Tous sont alimentés par `npm run pek:publish` (ou l'outil MCP `pek_publish_resu
 npm run pek:publish -- --test-plan MONPROJET-100 --scope "Régression"
 ```
 
-Mêmes étapes que les scripts CI : `add-timestamps-to-xray-report.js` → `remove-test-keys.js` → import JUnit → enrichissement Jira (équivalent Node de `jira-post-execution.ps1`, sans PowerShell). Le workflow GitHub Actions continue d'utiliser les scripts PowerShell d'origine.
+Ce fournisseur est le **chemin Xray unique** du kit : le workflow GitHub Actions, `npm run pek:publish`, les autres CI et le serveur MCP l'exécutent tous. Étapes : `add-timestamps-to-xray-report.js` → `remove-test-keys.js` → import JUnit → enrichissement Jira (champs personnalisés, labels, titre, rapport HTML en pièce jointe, liens distants). Chaque étape d'enrichissement est non bloquante. Plus rien dans le kit ne nécessite PowerShell. Dans GitHub Actions, la clé de la Test Execution créée est la sortie `exec_key` de l'étape.
 
 Lier les tests : annotation `test_key`, comme décrit dans le README.
 
@@ -377,7 +377,7 @@ Entrées : le rapport JSON Playwright (`test-results.json`, produit par toutes l
 
 Sans aucun secret, un run manuel s'exécute en local — contre l'appli de démo si la variable `BASE_URL` n'est pas définie — et publie le résumé GitHub : le template est vert dès la création du dépôt.
 
-Ordre du pipeline : résolution des intégrations → (config BrowserStack/LambdaTest) → tests → lien BrowserStack → upload Xray → enrichissement Jira → Confluence → **autres intégrations** (`pek-publish --exclude xray,confluence`) → artefacts (dont `run-result.json`) → job en échec si des tests ont échoué.
+Ordre du pipeline : résolution des intégrations → (config BrowserStack/LambdaTest) → tests → lien BrowserStack → upload Xray et enrichissement Jira (une seule étape, le fournisseur `xray`) → Confluence → **autres intégrations** (`pek-publish --exclude xray,confluence`) → artefacts (dont `run-result.json`) → job en échec si des tests ont échoué.
 
 ### 8.2 Push / pull request
 
@@ -518,13 +518,14 @@ Bonnes pratiques : ne jamais journaliser de secret (`lib/http.js` masque déjà 
 | Identifiants BrowserStack présents → tests sur BrowserStack, sinon en local | identique (`grid: auto`) |
 | `npm test`, `npm run test:browserstack`, autres scripts npm | identiques |
 | `browserstack-fixtures.js`, `browserstack.config.js`, `playwright.config.browserstack.js` | fichiers inchangés |
-| `upload-xray.ps1`, `jira-post-execution.ps1`, `update-confluence-report.js`, scripts BrowserStack | inchangés et toujours utilisés par le workflow |
+| `upload-xray.ps1`, `jira-post-execution.ps1` | supprimés : le workflow exécute à la place le fournisseur `xray`, qui envoie les mêmes requêtes à Xray et Jira |
+| `update-confluence-report.js`, scripts BrowserStack | inchangés et toujours utilisés par le workflow |
 | `xray-report.xml`, rapport HTML | toujours produits ; `test-results.json` ajouté |
-| Workflow manuel avec `issueKey` + secrets Xray/BrowserStack | mêmes étapes, même ordre, mêmes sorties |
+| Workflow manuel avec `issueKey` + secrets Xray/BrowserStack | même résultat dans Jira et même sortie `exec_key` ; l'upload Xray et l'enrichissement Jira forment désormais une seule étape |
 | Les 6 outils MCP `pek_*` | inchangés ; 2 outils ajoutés |
 | Preuves (captures) jointes seulement pour les clés `DEMO-*` (bug) | corrigé : toute clé Jira |
 
-Changements volontaires : `issueKey` est optionnel, l'absence de secrets Xray/Confluence produit un avertissement au lieu d'un job rouge, et un run manuel sans secrets BrowserStack s'exécute en local au lieu d'échouer.
+Changements volontaires : `issueKey` est optionnel, l'absence de secrets Xray/Confluence produit un avertissement au lieu d'un job rouge, et un run manuel sans secrets BrowserStack s'exécute en local au lieu d'échouer. L'upload Xray ne nécessite plus PowerShell ; deux détails diffèrent des anciens scripts : les champs personnalisés OS / navigateur sont renseignés d'après la grille active (BrowserStack, LambdaTest ou locale) et non plus d'après les seules variables `BS_*`, et si Jira refuse la valeur d'un champ personnalisé, les autres sont quand même renseignés.
 
 ---
 
