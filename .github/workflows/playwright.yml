@@ -267,8 +267,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' }}
     # Pipeline du kit. Tel quel, il utilise la copie de ce dépôt.
     # Pour suivre les mises à jour du kit, remplacez ces deux lignes par :
-    #   uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<tag de release>
-    #   (et ajoutez sous "with:")  kitRef: <même tag de release>
+    #   uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@v1.3.0   (ou toute release ultérieure)
+    #   (et ajoutez sous "with:")  kitRef: v1.3.0   (le même tag)
     uses: ./.github/workflows/pek-run.yml
     # Le pipeline ne fait que lire le dépôt : le jeton GitHub est limité en conséquence
     permissions:
