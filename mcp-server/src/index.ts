@@ -14,7 +14,7 @@ const envFiles = loadKitEnv();
 
 const server = new McpServer({
   name: "pek-mcp-server",
-  version: "0.2.0",
+  version: "0.3.0",
 });
 
 registerTestTools(server);
