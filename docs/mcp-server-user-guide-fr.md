@@ -1,6 +1,6 @@
 # PEK MCP Server — Guide utilisateur (FR)
 
-> Version : 0.2.0 | Mis à jour : 2026-10-05
+> Version : 0.3.0 | Mis à jour : 2026-12-25
 > S'applique à : `mcp-server/` dans le dépôt Playwright Enterprise Kit
 > Version anglaise : [mcp-server-user-guide.md](./mcp-server-user-guide.md)
 
@@ -728,7 +728,7 @@ flowchart LR
 
 ## 13. Limites connues & roadmap
 
-| Limite (v0.2.0) | Impact | Candidat pour |
+| Limite (v0.3.0) | Impact | Candidat pour |
 |---|---|---|
 | `pek_run_tests` est synchrone | Les très longues campagnes bloquent l'appel jusqu'à `timeoutSeconds` | v0.2 — motif asynchrone : `pek_start_run` → `run_id` + `pek_get_run_status` |
 | Résumé parsé depuis la sortie du reporter list | Les compteurs dépendent du résumé textuel ; des configs de reporters exotiques peuvent donner des zéros (l'exit code reste fiable) | v0.2 — canal parallèle reporter JSON optionnel |

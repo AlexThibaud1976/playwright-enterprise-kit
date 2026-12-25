@@ -1,6 +1,6 @@
 # PEK MCP Server — User Guide
 
-> Version: 0.2.0 | Updated: 2026-10-05
+> Version: 0.3.0 | Updated: 2026-12-25
 > Applies to: `mcp-server/` in the Playwright Enterprise Kit repository
 > Version française : [mcp-server-user-guide-fr.md](./mcp-server-user-guide-fr.md)
 
@@ -685,7 +685,7 @@ Recommended first calls, in order of increasing risk:
 
 ## 12. Known limits & roadmap
 
-| Limit (v0.2.0) | Impact | Candidate for |
+| Limit (v0.3.0) | Impact | Candidate for |
 |---|---|---|
 | `pek_run_tests` is synchronous | Very long campaigns block the tool call until `timeoutSeconds` | v0.2 — async pattern: `pek_start_run` → `run_id` + `pek_get_run_status` |
 | Summary parsed from the list reporter's output | Counters depend on the reporter's textual summary; exotic reporter configs could yield zeros (exit code stays reliable) | v0.2 — optional JSON reporter side-channel |
