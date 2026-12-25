@@ -81,7 +81,15 @@ npm install
 npx playwright install
 ```
 
-### 3. Configure the environment
+### 3. Set up your project
+
+```bash
+npm run pek:init
+```
+
+A few questions (project name, URL of your application, the integrations you plan to use), then the wizard renames the project, writes your `.env`, sets the Jira project key and the code owners, and gives you a project README — the kit documentation stays next to it as `KIT-README.md`. It never asks for a secret, and `npm run pek:init -- --dry-run` shows the plan without writing anything.
+
+Prefer doing it by hand? Copy the template and edit it:
 
 ```bash
 cp .env.example .env
@@ -161,9 +169,25 @@ test.describe('Login', () => {
 
 No `waitForLoadState('networkidle')` and no fixed delays: Playwright actions and `expect(locator)` assertions wait on their own.
 
-### 3. Add the scope to the workflow
+### 3. Tag the tests you want to run together
 
-In `.github/workflows/playwright.yml`, add the scope in both sections:
+```typescript
+test('User can pay by card', { tag: '@checkout' }, async ({ page }) => { /* ... */ });
+
+test.describe('Catalog', { tag: ['@catalog', '@smoke'] }, () => { /* ... */ });
+```
+
+```bash
+npx playwright test --grep @checkout          # locally
+npx playwright test --grep "@smoke|@sanity"   # several tags
+```
+
+In GitHub Actions, type the tag in the **testTag** field when you start the workflow — nothing to edit in the workflow file. The tag is added to the run title everywhere it is published (Jira, Confluence, Slack…).
+
+<details>
+<summary>Selecting by folder or file instead (<code>testScope</code>)</summary>
+
+The `testScope` list selects a folder or a file, and can be combined with `testTag`. To add an entry, edit `.github/workflows/playwright.yml` in two places:
 
 ```yaml
 # In workflow_dispatch.inputs.testScope.options:
@@ -171,10 +195,12 @@ In `.github/workflows/playwright.yml`, add the scope in both sections:
 
 # In the "Determine test pattern" step:
             "login")
-              echo "pattern=tests/auth/login.spec.ts" >> $GITHUB_OUTPUT
-              echo "description=Login Tests" >> $GITHUB_OUTPUT
+              PATTERN="tests/auth/login.spec.ts"
+              DESCRIPTION="Login Tests"
               ;;
 ```
+
+</details>
 
 ---
 
@@ -267,7 +293,8 @@ Parameters available when triggering manually:
 | `osVersion`   | OS version                            | `11`, `Sequoia`, `Tahoe`    |
 | `browser`     | Browser                               | `chrome`, `firefox`, `safari`, `edge` |
 | `browserVersion` | Browser version                   | `latest`, `latest-1`, `140` |
-| `testScope`   | Test scope                            | `all`, `sanity`, `login`    |
+| `testScope`   | Test scope (folder or file)           | `all`, `sanity`, `example`  |
+| `testTag`     | Tag or title filter (optional), passed to `--grep` | `@smoke`, `@checkout` |
 | `confluenceReport` | Publish to Confluence          | `true` / `false`            |
 
 ### GitHub Actions secrets to configure
@@ -385,9 +412,11 @@ Design principles: the existing kit scripts remain the **single source of truth*
 
 ### Minimum steps
 
+`npm run pek:init` does steps 2, 3 (Jira key), 5 and 8 for you.
+
 1. **`playwright.config.ts`**: adjust `workers`, `retries`, `projects` (browsers)
 2. **`package.json`**: update `name`, `description`, `author`
-3. **`.github/workflows/playwright.yml`**: change `JIRA_PROJECT_KEY`, add your scopes
+3. **`.github/workflows/playwright.yml`**: change `JIRA_PROJECT_KEY`
 4. **`browserstack.config.js`**: change `projectName`
 5. **`.env.example`**: adapt `BASE_URL`, `JIRA_PROJECT_KEY`
 6. **Tests**: replace `tests/example/` with your actual tests
@@ -442,6 +471,7 @@ playwright-enterprise-kit/
 │   ├── get-browserstack-build-link.js  # Retrieve BrowserStack build link
 │   ├── add-timestamps-to-xray-report.js # Post-process Xray XML report
 │   ├── remove-test-keys.js         # Remove orphan test_keys
+│   ├── pek-init.js                 # Project setup wizard (npm run pek:init)
 │   ├── pek-publish.js              # Publish the last run to every active integration
 │   ├── pek-doctor.js               # Show which integrations are configured / active
 │   └── demo-server.js              # Static server for demo-site/
