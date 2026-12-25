@@ -674,7 +674,7 @@ Recommended first calls, in order of increasing risk:
 
 ## 11. Security model
 
-- **Credentials never transit through the model.** They live in the MCP client configuration (or your shell environment), are read by the *server process*, and are injected into child processes / API calls. Tool inputs and outputs never contain them.
+- **Credentials never transit through the model.** They live in the kit's `.env`, the MCP client configuration or your shell environment, are read by the *server process*, and are injected into child processes / API calls. Tool inputs and outputs never contain them. The server loads `.env.local` then `.env` from the kit root at startup; a variable set in the client configuration always wins, and `PEK_ENV_FILE=none` disables the loading.
 - **`.mcp.json` with real secrets must never be committed.** Prefer shell-exported variables for anything shared; if you keep secrets in the file, add it to `.gitignore`.
 - **Write operations are explicit and labelled.** Only three tools mutate remote systems (`pek_upload_to_xray`, `pek_update_confluence_report`, `pek_publish_results`); all are annotated as non-read-only and non-idempotent, so well-behaved MCP clients ask for confirmation before calling them.
 - **Scoped tokens.** Use an Atlassian API token limited to the target Confluence space, and an Xray key pair scoped to the target project where your instance allows it.

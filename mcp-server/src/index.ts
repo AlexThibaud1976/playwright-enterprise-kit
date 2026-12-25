@@ -7,6 +7,10 @@ import { registerXrayTools } from "./tools/xray.js";
 import { registerConfluenceTools } from "./tools/confluence.js";
 import { registerIntegrationTools } from "./tools/integrations.js";
 import { PEK_ROOT } from "./constants.js";
+import { loadKitEnv } from "./services/env.js";
+
+// Before any tool runs: pick up the kit's .env (existing variables always win)
+const envFiles = loadKitEnv();
 
 const server = new McpServer({
   name: "pek-mcp-server",
@@ -23,7 +27,9 @@ async function main(): Promise<void> {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // stdout is reserved for the MCP protocol on stdio transport -> log to stderr
-  console.error(`pek-mcp-server started (kit root: ${PEK_ROOT})`);
+  console.error(
+    `pek-mcp-server started (kit root: ${PEK_ROOT}; env files: ${envFiles.join(", ") || "none"})`
+  );
 }
 
 main().catch((error) => {

@@ -38,6 +38,12 @@ npm run test:report    # opens the HTML report
 npm run pek:doctor     # shows which integrations are on (none yet - that's fine)
 ```
 
+Nothing to install at all? Open the kit in a ready-made cloud environment (Node, Chromium and the Playwright extension included), then run `npm run test:demo` in its terminal:
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/AlexThibaud1976/playwright-enterprise-kit)
+
+The same definition ([`.devcontainer/`](.devcontainer/devcontainer.json)) works locally with the VS Code Dev Containers extension.
+
 | The demo app under test | The report you get |
 |---|---|
 | <img src="docs/images/demo-dashboard.png" alt="Demo app dashboard: a release checklist with tasks, filters and a progress counter"> | <img src="docs/images/html-report.png" alt="Playwright HTML report listing the 12 passed example tests with their tags"> |
@@ -392,14 +398,14 @@ The kit ships with an **MCP (Model Context Protocol) server** that exposes the w
 ### Quick start
 
 ```bash
-cd mcp-server
-npm install
-npm run build
+npm run mcp:setup      # installs and builds mcp-server/
 ```
 
-Then declare the server in your MCP client (`.mcp.json` for Claude Code, `claude_desktop_config.json` for Claude Desktop — full examples in the guides below).
+**Claude Code**: nothing else to do. The repository ships a [`.mcp.json`](.mcp.json) that declares the server; open the folder in Claude Code and approve it. **Claude Desktop** and other clients: declare the server in their configuration file — full examples in the guides below.
 
-Design principles: the existing kit scripts remain the **single source of truth** (the server wraps them), and **credentials never transit through the model** — they live in the MCP client configuration or your shell environment.
+The server reads the kit's `.env`, so the credentials you already put there are all it needs; a variable set in the MCP client configuration wins over the file.
+
+Design principles: the existing kit scripts remain the **single source of truth** (the server wraps them), and **credentials never transit through the model** — they stay in `.env`, the MCP client configuration or your shell environment, and are read by the server process only.
 
 **Full documentation:**
 - 🇬🇧 [MCP Server User Guide](docs/mcp-server-user-guide.md)
@@ -440,7 +446,8 @@ playwright-enterprise-kit/
 ├── .github/
 │   ├── workflows/
 │   │   ├── playwright.yml          # Parameterized CI/CD (local / BrowserStack / LambdaTest + integrations)
-│   │   └── ci-check.yml            # PR checks (typecheck, unit tests, standalone smoke, MCP build)
+│   │   ├── ci-check.yml            # PR checks (typecheck, unit tests, standalone smoke, MCP build)
+│   │   └── devcontainer.yml        # Builds the dev container and runs the demo tests in it
 │   └── dependabot.yml              # Weekly dependency / GitHub Actions updates
 ├── demo-site/                      # Demo app (sign-in + dashboard) to try the kit without any application
 ├── docs/
@@ -456,6 +463,8 @@ playwright-enterprise-kit/
 │   ├── publishers/                 # github-summary, confluence, slack, teams, webhook
 │   ├── lib/                        # run-result.json builder, publication engine, .env loader, HTTP helper
 │   └── _template/                  # Starting point for your own provider
+├── .devcontainer/                  # Dev container / GitHub Codespaces definition
+├── .mcp.json                       # Declares the MCP server to Claude Code
 ├── mcp-server/                     # MCP server: the kit as AI-drivable tools
 │   ├── src/                        # TypeScript sources (8 pek_* tools)
 │   └── README.md                   # Short setup guide
