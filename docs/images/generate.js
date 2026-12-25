@@ -19,6 +19,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..');
 const OUT = __dirname;
 const PORT = '4188';
+const SIDE_BY_SIDE = { width: 700, height: 500 };
 const BASE = `http://localhost:${PORT}`;
 
 // Same result on every machine: no local .env, no colour detection surprises
@@ -67,8 +68,10 @@ function ansiToHtml(text) {
 
 function terminalPage(title, command, output) {
   return `<!doctype html><meta charset="utf-8"><style>
-    body { margin: 0; padding: 28px; background: #eef1f7; font-family: system-ui, sans-serif; }
-    .win { display: inline-block; min-width: 760px; background: #0d1117; border-radius: 12px; box-shadow: 0 18px 40px rgba(20,30,60,.28); overflow: hidden; }
+    /* Transparent page: the rounded corners must not carry a page colour, the README is read on light and dark themes */
+    html, body { background: transparent; }
+    body { margin: 0; padding: 28px; font-family: system-ui, sans-serif; }
+    .win { display: inline-block; min-width: 760px; background: #0d1117; border-radius: 12px; overflow: hidden; }
     .bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #161b22; color: #8b949e; font-size: 13px; }
     .dot { width: 12px; height: 12px; border-radius: 50%; }
     .bar span.title { margin-left: 10px; }
@@ -83,7 +86,7 @@ function terminalPage(title, command, output) {
 async function shootTerminal(browser, file, title, command, output) {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
   await page.setContent(terminalPage(title, command, output));
-  await page.locator('#shot').screenshot({ path: path.join(OUT, file) });
+  await page.locator('#shot').screenshot({ path: path.join(OUT, file), omitBackground: true });
   await page.close();
   console.log('wrote', file);
 }
@@ -122,7 +125,8 @@ async function waitForServer(url) {
   const server = spawn(process.execPath, ['scripts/demo-server.js'], { cwd: ROOT, env: ENV, stdio: 'ignore' });
   try {
     await waitForServer(BASE);
-    const page = await browser.newPage({ viewport: { width: 1100, height: 720 }, deviceScaleFactor: 2 });
+    // Shown at half the README width: a narrow viewport keeps the text readable there
+    const page = await browser.newPage({ viewport: SIDE_BY_SIDE, deviceScaleFactor: 2 });
     await page.goto(`${BASE}/login/`);
     await page.getByLabel('Email').fill('demo@example.com');
     await page.getByLabel('Password').fill('demo1234');
@@ -140,7 +144,7 @@ async function waitForServer(url) {
   // 4. The Playwright HTML report of the run above
   const report = path.join(ROOT, 'playwright-report', 'index.html');
   if (!fs.existsSync(report)) throw new Error('playwright-report/index.html not found - did the test run fail?');
-  const reportPage = await browser.newPage({ viewport: { width: 1200, height: 780 }, deviceScaleFactor: 2 });
+  const reportPage = await browser.newPage({ viewport: SIDE_BY_SIDE, deviceScaleFactor: 2 });
   await reportPage.goto(pathToFileURL(report).href);
   await reportPage.getByText('Sign in', { exact: false }).first().waitFor();
   await reportPage.screenshot({ path: path.join(OUT, 'html-report.png') });
