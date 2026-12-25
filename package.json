@@ -1,6 +1,6 @@
 {
   "name": "playwright-enterprise-kit",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Framework Playwright enterprise-ready, modulaire : fonctionne seul ou connecté à Jira/Xray, BrowserStack, Confluence, LambdaTest, TestRail, Qase, Zephyr Scale, Slack, Teams, webhooks…",
   "private": true,
   "scripts": {
