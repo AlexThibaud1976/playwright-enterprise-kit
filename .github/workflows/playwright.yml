@@ -483,22 +483,38 @@ jobs:
           retention-days: 30
 
       # ──────────────────────────────────────────────────────────────────────
-      # Upload vers Xray (crée une Test Execution dans Jira)
+      # Xray : crée la Test Execution dans Jira, puis l'enrichit (champs
+      # personnalisés, labels, titre, rapport HTML, liens GitHub / BrowserStack).
+      # C'est le fournisseur Node du kit (integrations/test-management/xray.js),
+      # le même que `npm run pek:publish` en local : un seul chemin, sans
+      # PowerShell. L'enrichissement est non bloquant ; un échec de l'import
+      # fait échouer l'étape (--strict).
       # ──────────────────────────────────────────────────────────────────────
       - name: Upload results to Xray
         if: ${{ always() && steps.providers.outputs.xray == 'true' }}
         id: xray-upload
-        shell: pwsh
+        shell: bash
+        # Values and secrets passed through env (never interpolated into the
+        # script body, and secrets kept off the command line).
         env:
           XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
           XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+          JIRA_URL: ${{ secrets.JIRA_URL }}
           JIRA_USER: ${{ secrets.JIRA_USER }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
-          JIRA_URL: ${{ secrets.JIRA_URL }}
-          # Free-text input passed through env to prevent pwsh command injection
+          JIRA_CUSTOM_FIELD_OS: ${{ secrets.JIRA_CUSTOM_FIELD_OS }}
+          JIRA_CUSTOM_FIELD_OS_VERSION: ${{ secrets.JIRA_CUSTOM_FIELD_OS_VERSION }}
+          JIRA_CUSTOM_FIELD_BROWSER: ${{ secrets.JIRA_CUSTOM_FIELD_BROWSER }}
+          JIRA_CUSTOM_FIELD_BROWSER_VERSION: ${{ secrets.JIRA_CUSTOM_FIELD_BROWSER_VERSION }}
+          JIRA_CUSTOM_FIELD_TEST_SCOPE: ${{ secrets.JIRA_CUSTOM_FIELD_TEST_SCOPE }}
           INPUT_ISSUE_KEY: ${{ github.event.inputs.issueKey }}
+          TEST_SCOPE: ${{ steps.test-pattern.outputs.description }}
+          BS_BUILD_URL: ${{ steps.bs-link.outputs.build_url }}
+        # Outputs: exec_key (the created Test Execution), used by the steps below
         run: |
-          ./scripts/upload-xray.ps1 -IssueKey $env:INPUT_ISSUE_KEY
+          ARGS=(--only xray --strict --scope "$TEST_SCOPE" --test-plan "$INPUT_ISSUE_KEY")
+          if [ -n "$BS_BUILD_URL" ]; then ARGS+=(--link "grid:BrowserStack Build=$BS_BUILD_URL"); fi
+          node scripts/pek-publish.js "${ARGS[@]}"
 
       # ──────────────────────────────────────────────────────────────────────
       # Déterminer le résultat depuis le XML
@@ -522,41 +538,6 @@ jobs:
             echo "result=UNKNOWN" >> $GITHUB_OUTPUT
             echo "XML report not found"
           fi
-
-      # ──────────────────────────────────────────────────────────────────────
-      # Enrichissement de la Test Execution Jira
-      # ──────────────────────────────────────────────────────────────────────
-      - name: Update Jira Test Execution
-        if: ${{ always() && steps.xray-upload.outputs.exec_key != '' }}
-        shell: pwsh
-        # Values and secrets passed through env (never interpolated into the
-        # script body, and secrets kept off the command line).
-        env:
-          JIRA_CUSTOM_FIELD_OS: ${{ secrets.JIRA_CUSTOM_FIELD_OS }}
-          JIRA_CUSTOM_FIELD_OS_VERSION: ${{ secrets.JIRA_CUSTOM_FIELD_OS_VERSION }}
-          JIRA_CUSTOM_FIELD_BROWSER: ${{ secrets.JIRA_CUSTOM_FIELD_BROWSER }}
-          JIRA_CUSTOM_FIELD_BROWSER_VERSION: ${{ secrets.JIRA_CUSTOM_FIELD_BROWSER_VERSION }}
-          JIRA_CUSTOM_FIELD_TEST_SCOPE: ${{ secrets.JIRA_CUSTOM_FIELD_TEST_SCOPE }}
-          JIRA_URL: ${{ secrets.JIRA_URL }}
-          JIRA_USER: ${{ secrets.JIRA_USER }}
-          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
-          EXEC_KEY: ${{ steps.xray-upload.outputs.exec_key }}
-          TEST_RESULT: ${{ steps.test-result.outputs.result }}
-          TEST_SCOPE: ${{ steps.test-pattern.outputs.description }}
-          BS_BUILD_URL: ${{ steps.bs-link.outputs.build_url }}
-        run: |
-          ./scripts/jira-post-execution.ps1 `
-            -ExecKey $env:EXEC_KEY `
-            -DeviceName $env:DEVICE_NAME `
-            -TestResult $env:TEST_RESULT `
-            -TestScope $env:TEST_SCOPE `
-            -JiraUrl $env:JIRA_URL `
-            -JiraUser $env:JIRA_USER `
-            -JiraApiToken $env:JIRA_API_TOKEN `
-            -GitHubRepository $env:GITHUB_REPOSITORY `
-            -GitHubRunId $env:GITHUB_RUN_ID `
-            -GitHubRunNumber $env:GITHUB_RUN_NUMBER `
-            -BrowserStackBuildUrl $env:BS_BUILD_URL
 
       # ──────────────────────────────────────────────────────────────────────
       # Rapport Confluence (optionnel, toggle via confluenceReport)
@@ -589,7 +570,7 @@ jobs:
       # ──────────────────────────────────────────────────────────────────────
       # Autres intégrations (TestRail, Qase, Zephyr Scale, Slack, Teams,
       # webhook, résumé GitHub...) - chacune s'active si ses secrets existent.
-      # Xray, Jira et Confluence sont gérés par les étapes dédiées ci-dessus.
+      # Xray et Confluence sont gérés par les étapes dédiées ci-dessus.
       # ──────────────────────────────────────────────────────────────────────
       - name: Publish to other integrations
         if: always()

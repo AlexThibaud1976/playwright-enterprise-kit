@@ -8,9 +8,9 @@ export function registerXrayTools(server: McpServer): void {
     "pek_upload_to_xray",
     {
       title: "Upload JUnit results to Xray",
-      description: `Uploads a JUnit XML report to Xray Cloud, creating a Test Execution attached to a Jira Test Plan. Cross-platform TypeScript port of scripts/upload-xray.ps1 (same API flow: authenticate, then POST /api/v2/import/execution/junit).
+      description: `Uploads a JUnit XML report to Xray Cloud, creating a Test Execution attached to a Jira Test Plan. It runs the kit's own Xray upload (integrations/test-management/xray.js: authenticate, then POST /api/v2/import/execution/junit) - upload only. For the full flow with the Jira enrichment (title, labels, custom fields, report, links), use pek_publish_results.
 
-Before uploading, orphan test_key properties are stripped via scripts/remove-test-keys.js (same behaviour as the PowerShell script), so tests not yet created in Jira don't break the import.
+Before uploading, orphan test_key properties are stripped via scripts/remove-test-keys.js so tests not yet created in Jira don't break the import.
 
 Args:
   - testPlanKey (string): Jira Test Plan key, e.g. "MYPROJECT-100"
@@ -59,7 +59,7 @@ Creates a new Test Execution in Jira on every call (not idempotent).`,
         };
       }
 
-      // Same pre-processing as upload-xray.ps1: drop orphan test_key properties.
+      // Same pre-processing as the kit's Xray provider: drop orphan test_key properties.
       const cleanup = await runCommand("node", ["scripts/remove-test-keys.js", reportPath], {
         timeoutMs: 30_000,
       });
