@@ -12,10 +12,16 @@ const { spawn } = require('child_process');
 const { createRegistry } = require('../index');
 const { buildRunResult } = require('./run-result');
 
+// Where the kit's own code lives. Usually the project root too, but not when a
+// pinned copy of the kit drives another project (reusable workflow: the kit is
+// checked out next to the project and PEK_ROOT points at the project).
+const KIT_DIR = path.resolve(__dirname, '..', '..');
+
+/** Runs a script OF THE KIT, with the PROJECT root as working directory. */
 function runNodeScriptFactory(rootDir, env, log) {
   return (script, args = [], extraEnv = {}) =>
     new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [path.join(rootDir, script), ...args], {
+      const child = spawn(process.execPath, [path.join(KIT_DIR, script), ...args], {
         cwd: rootDir,
         env: { ...env, ...extraEnv },
         shell: false,

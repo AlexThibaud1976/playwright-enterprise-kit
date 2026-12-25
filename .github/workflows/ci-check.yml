@@ -68,6 +68,20 @@ jobs:
         run: |
           node -e "const r=require('./run-result.json'); console.log(r.status, r.stats); if (r.status!=='PASS' || r.stats.total===0) process.exit(1)"
 
+  # The reusable pipeline exactly as another repository would call it: the kit
+  # tooling is fetched at this very commit into .pek-kit/ and drives the run
+  # (no integration, bundled demo app). Guards the update path of pek-run.yml.
+  reusable-workflow:
+    name: Reusable workflow (kit mode)
+    uses: ./.github/workflows/pek-run.yml
+    with:
+      grid: local
+      useDemoApp: true
+      testTag: "@smoke"
+      testDescription: Reusable workflow check
+      kitRef: ${{ github.event.pull_request.head.sha || github.sha }}
+      kitRepository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+
   mcp-server-build:
     name: MCP Server Build
     runs-on: ubuntu-latest

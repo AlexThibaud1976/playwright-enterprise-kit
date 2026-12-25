@@ -266,8 +266,9 @@ function planInit(root, answers, providers) {
   const workflow = '.github/workflows/playwright.yml';
   if (answers.jiraKey && exists(workflow)) {
     const text = read(workflow);
-    const next = text.replace(/^(\s*JIRA_PROJECT_KEY:\s*)\S+(.*)$/m, (_, head) => `${head}${answers.jiraKey}`);
-    if (next !== text) plan.push({ file: workflow, action: 'write', why: `JIRA_PROJECT_KEY: ${answers.jiraKey}`, content: next });
+    // "jiraProjectKey:" in the call to the reusable pipeline; "JIRA_PROJECT_KEY:" in workflows copied before it existed
+    const next = text.replace(/^(\s*(?:jiraProjectKey|JIRA_PROJECT_KEY):\s*)\S+(.*)$/m, (_, head) => `${head}${answers.jiraKey}`);
+    if (next !== text) plan.push({ file: workflow, action: 'write', why: `Jira project key: ${answers.jiraKey}`, content: next });
   }
 
   if (answers.owner) {

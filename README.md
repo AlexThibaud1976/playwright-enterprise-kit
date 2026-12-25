@@ -199,7 +199,7 @@ The `testScope` list selects a folder or a file, and can be combined with `testT
 # In workflow_dispatch.inputs.testScope.options:
           - login
 
-# In the "Determine test pattern" step:
+# In the "scope" job, "Map the scope to a test path" step:
             "login")
               PATTERN="tests/auth/login.spec.ts"
               DESCRIPTION="Login Tests"
@@ -207,6 +207,29 @@ The `testScope` list selects a folder or a file, and can be combined with `testT
 ```
 
 </details>
+
+---
+
+## Keeping your pipeline up to date
+
+A repository created from a template never receives the template's later changes. For the CI pipeline there is a way around it: the pipeline is a **reusable workflow**, [`pek-run.yml`](.github/workflows/pek-run.yml), and your `playwright.yml` only calls it. Out of the box it calls the copy in your own repository. To follow the kit instead, point the call at a release of the kit — in `.github/workflows/playwright.yml`, job `test-browserstack`:
+
+```yaml
+  test-browserstack:
+    name: Tests (manual dispatch)
+    needs: scope
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    uses: AlexThibaud1976/playwright-enterprise-kit/.github/workflows/pek-run.yml@<release tag>
+    with:
+      kitRef: <same release tag>
+      jiraProjectKey: MYPROJECT
+      # ...the other inputs, unchanged
+    secrets: inherit
+```
+
+Use a release tag published after v1.2.0, and the same one on both lines: `uses: …@tag` selects the pipeline steps, `kitRef` the scripts those steps run. Updating is then a matter of changing the tag.
+
+What this updates is the **pipeline**: grid selection, test run, Xray, Confluence and the other publishers. The code your tests import at run time (`test-fixtures.js`, the Playwright configs, `integrations/`) stays the copy in your repository. If your repository belongs to another organisation than the kit and `secrets: inherit` is refused, pass the secrets you use by name.
 
 ---
 
@@ -422,7 +445,7 @@ Design principles: the existing kit scripts remain the **single source of truth*
 
 1. **`playwright.config.ts`**: adjust `workers`, `retries`, `projects` (browsers)
 2. **`package.json`**: update `name`, `description`, `author`
-3. **`.github/workflows/playwright.yml`**: change `JIRA_PROJECT_KEY`
+3. **`.github/workflows/playwright.yml`**: change `jiraProjectKey`
 4. **`browserstack.config.js`**: change `projectName`
 5. **`.env.example`**: adapt `BASE_URL`, `JIRA_PROJECT_KEY`
 6. **Tests**: replace `tests/example/` with your actual tests
@@ -445,7 +468,8 @@ Design principles: the existing kit scripts remain the **single source of truth*
 playwright-enterprise-kit/
 ├── .github/
 │   ├── workflows/
-│   │   ├── playwright.yml          # Parameterized CI/CD (local / BrowserStack / LambdaTest + integrations)
+│   │   ├── playwright.yml          # Your triggers, run parameters and scopes; calls pek-run.yml
+│   │   ├── pek-run.yml             # Reusable pipeline: grid, tests, Xray, Confluence, publishers
 │   │   ├── ci-check.yml            # PR checks (typecheck, unit tests, standalone smoke, MCP build)
 │   │   └── devcontainer.yml        # Builds the dev container and runs the demo tests in it
 │   └── dependabot.yml              # Weekly dependency / GitHub Actions updates

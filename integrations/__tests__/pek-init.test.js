@@ -73,8 +73,14 @@ test('full run: every file is adapted and no example value is left active', () =
   assert.deepStrictEqual(registry.resolveList('test-management'), []);
   assert.deepStrictEqual(registry.resolveList('publisher'), []);
 
-  assert.match(read(dir, '.github/workflows/playwright.yml'), /^\s*JIRA_PROJECT_KEY: ACME$/m);
-  assert.ok(!/JIRA_PROJECT_KEY: MYPROJECT/.test(read(dir, '.github/workflows/playwright.yml')));
+  assert.match(read(dir, '.github/workflows/playwright.yml'), /^\s*jiraProjectKey: ACME$/m);
+  assert.ok(!/MYPROJECT/.test(read(dir, '.github/workflows/playwright.yml').replace(/^\s*#.*$/gm, '')), 'no placeholder key left outside comments');
+
+  // a workflow copied before the reusable pipeline existed still gets its key
+  const legacy = freshKit();
+  fs.writeFileSync(path.join(legacy, '.github/workflows/playwright.yml'), 'env:\n  JIRA_PROJECT_KEY: MYPROJECT   # <-- replace\njobs: {}\n');
+  init.applyPlan(legacy, init.planInit(legacy, a, providers));
+  assert.match(read(legacy, '.github/workflows/playwright.yml'), /^  JIRA_PROJECT_KEY: ACME$/m);
   assert.match(read(dir, '.github/CODEOWNERS'), /^\*\s+@acme\/qa$/m);
 
   assert.match(read(dir, 'README.md'), /^# acme-web-tests/);
